@@ -243,9 +243,9 @@ const styles = StyleSheet.create({
   headerTitle: { ...type.title2, color: colors.black },
 
   panel: { paddingHorizontal: space.l, gap: space.l },
-  segmented: { height: 36 },
+  segmented: { height: 44 },
   loading: { flexDirection: "row", alignItems: "center", gap: space.m, minHeight: 72 },
-  muted: { ...type.subheadline, color: colors.text2 },
+  muted: { ...type.callout, color: colors.text2 },
   errorBox: { gap: space.m, padding: space.l, borderRadius: radius.m, backgroundColor: colors.fill },
   errorText: { ...type.callout, color: colors.black },
 

@@ -436,7 +436,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.m,
     backgroundColor: colors.fill,
   },
-  noticeText: { ...type.footnote, flex: 1, color: colors.black },
+  noticeText: { ...type.callout, flex: 1, color: colors.black },
   noticeAction: { ...type.headline, color: colors.black, textDecorationLine: "underline" },
   sectionTitle: {
     flexDirection: "row",

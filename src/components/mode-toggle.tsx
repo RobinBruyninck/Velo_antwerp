@@ -34,5 +34,5 @@ export function ModeToggle({ onChange }: { onChange?: (m: Mode) => void }) {
 }
 
 const styles = StyleSheet.create({
-  control: { height: 36 },
+  control: { height: 44 },
 });

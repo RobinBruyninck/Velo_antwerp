@@ -195,24 +195,40 @@ export function StationMap({
     }
   });
 
-  // Navigation: follow the user, heading up, slightly ahead so the road is visible.
+  // Navigation: follow the user, heading up. Depends on the numbers only, so
+  // unrelated re-renders don't move the camera.
+  const followLat = follow?.user.latitude;
+  const followLng = follow?.user.longitude;
+  const followHeading = follow?.heading ?? null;
+  const wasFollowing = useRef(false);
   useEffect(() => {
-    if (!follow) return;
+    if (followLat === undefined || followLng === undefined) {
+      // Navigation ended: turn the map back to north up.
+      if (wasFollowing.current) mapRef.current?.animateCamera({ heading: 0 }, { duration: 400 });
+      wasFollowing.current = false;
+      return;
+    }
+    wasFollowing.current = true;
     mapRef.current?.animateCamera(
       {
-        center: follow.user,
-        heading: follow.heading ?? undefined,
+        center: { latitude: followLat, longitude: followLng },
+        heading: followHeading ?? undefined,
         pitch: 0,
         zoom: 17,
       },
       { duration: 600 },
     );
-  }, [follow]);
+  }, [followLat, followLng, followHeading]);
 
   const clustered = region.latitudeDelta > CLUSTER_FROM && !follow;
+  // The selected or destination station always stays visible on its own.
+  const selectedStation = useMemo(
+    () => (selectedId ? stations.find((s) => s.id === selectedId) : undefined),
+    [stations, selectedId],
+  );
   const clusters = useMemo(
-    () => (clustered ? clusterStations(stations, region) : []),
-    [clustered, stations, region],
+    () => (clustered ? clusterStations(stations.filter((s) => s.id !== selectedId), region) : []),
+    [clustered, stations, region, selectedId],
   );
 
   return (
@@ -294,6 +310,16 @@ export function StationMap({
               onPress={() => onSelect(s)}
             />
           ))}
+
+      {clustered && selectedStation ? (
+        <StationMarker
+          key={selectedStation.id}
+          station={selectedStation}
+          mode={mode}
+          selected
+          onPress={() => onSelect(selectedStation)}
+        />
+      ) : null}
 
       {follow ? (
         <UserMarker coords={follow.user} heading={follow.heading} />
