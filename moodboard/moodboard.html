@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Velo Antwerpen Moodboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:ital,wght@0,400;0,500;0,700;0,800;1,400&display=swap" rel="stylesheet">
+<style>
+:root{ --neon:#D4FF1E; --black:#000; --white:#fff; }
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--black);color:var(--white);font-family:"Inter Tight",system-ui,sans-serif;padding:48px 16px 80px}
+.wrap{max-width:1280px;margin:0 auto}
+.kicker{font-size:13px;letter-spacing:.08em;font-weight:500;opacity:.6}
+h1{font-size:clamp(56px,11vw,150px);font-weight:800;letter-spacing:-.05em;line-height:.86;margin-top:10px}
+h1 span{background:var(--neon);color:var(--black);padding:0 .08em .06em;display:inline-block;margin-top:.04em}
+.sub{margin-top:28px;font-size:18px;max-width:640px;opacity:.8;line-height:1.45}
+h2{font-size:13px;letter-spacing:.1em;font-weight:500;opacity:.6;margin:72px 0 18px;border-top:1px solid rgba(255,255,255,.25);padding-top:14px;display:flex;justify-content:space-between}
+img.bw{filter:grayscale(1) contrast(1.25) brightness(.95);display:block;width:100%;height:100%;object-fit:cover}
+/* photos */
+.photos{display:grid;grid-template-columns:2fr 1fr 1fr;grid-template-rows:300px 300px;gap:6px}
+.photos figure{position:relative;overflow:hidden}
+.photos figure:first-child{grid-row:span 2}
+.photos figcaption{position:absolute;left:10px;bottom:8px;font-size:12px;background:var(--black);padding:2px 6px}
+.photos figcaption.n{background:var(--neon);color:var(--black);font-weight:700}
+/* reference */
+.ref{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:28px;align-items:center}
+.ref img{width:100%;display:block}
+.ref ol{list-style:none;counter-reset:i}
+.ref li{counter-increment:i;padding:12px 0;border-bottom:1px solid rgba(255,255,255,.2);font-size:17px;line-height:1.4;display:flex;gap:14px}
+.ref li::before{content:counter(i,decimal-leading-zero);font-weight:800;color:var(--neon)}
+/* palette */
+.pal{display:grid;grid-template-columns:2fr 1fr 1fr;gap:6px}
+.sw{height:220px;padding:16px;display:flex;flex-direction:column;justify-content:space-between;font-size:14px}
+.sw b{font-size:34px;font-weight:800;letter-spacing:-.04em}
+.rules{margin-top:14px;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:6px}
+.rules div{border:1px solid rgba(255,255,255,.25);padding:14px;font-size:15px;line-height:1.4}
+/* type */
+.type{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:6px}
+.type .big{background:var(--neon);color:var(--black);padding:24px;font-size:clamp(60px,9vw,128px);font-weight:800;letter-spacing:-.055em;line-height:.85}
+.type .scale{border:1px solid rgba(255,255,255,.25);padding:24px}
+.type .scale p{margin-bottom:12px}
+/* phones */
+.phones{display:flex;gap:26px;flex-wrap:wrap;justify-content:center}
+.phone{width:280px;height:580px;border-radius:44px;background:#111;padding:9px;box-shadow:0 0 0 1px #333}
+.screen{position:relative;width:100%;height:100%;border-radius:36px;overflow:hidden;background:var(--black);color:var(--white)}
+.status{position:absolute;top:12px;left:24px;right:24px;display:flex;justify-content:space-between;font-size:12px;font-weight:700;z-index:5}
+.island{position:absolute;top:10px;left:50%;transform:translateX(-50%);width:90px;height:24px;background:#000;border-radius:14px;z-index:6}
+.cap{text-align:center;margin-top:12px;font-size:14px;opacity:.6}
+.px{position:absolute;left:0;right:0;display:grid;z-index:2}
+.px i{display:block}
+.lbl{font-size:11px;font-weight:500;letter-spacing:.02em}
+.tabbar{position:absolute;bottom:0;left:0;right:0;height:66px;background:var(--black);border-top:1px solid rgba(255,255,255,.2);display:flex;justify-content:space-around;align-items:center;font-size:12px;padding-bottom:8px;z-index:4}
+.tabbar span{opacity:.55}.tabbar span.on{opacity:1;color:var(--neon);font-weight:700}
+.toggle{display:flex;border:1.5px solid var(--white);border-radius:999px;padding:3px}
+.toggle span{padding:7px 14px;border-radius:999px;font-size:13px;font-weight:700}
+.toggle span.on{background:var(--neon);color:var(--black)}
+.row{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid rgba(255,255,255,.25)}
+.row .n{font-size:13px;font-weight:700;width:22px;color:var(--neon)}
+.row .nm{font-weight:700;font-size:17px;line-height:1.1}
+.row .ad{font-size:12px;opacity:.65;margin-top:2px}
+.row .cnt{margin-left:auto;font-size:30px;font-weight:800;letter-spacing:-.04em}
+.row.off .cnt{font-size:13px;font-weight:700;border:1.5px solid var(--white);padding:3px 6px}
+.grid{display:grid;grid-template-columns:repeat(9,1fr);gap:3px}
+.grid i{aspect-ratio:1;border:1.5px solid var(--black)}
+.grid i.b{background:var(--black)}
+.pill{border:1.5px solid var(--black);border-radius:10px;display:flex;font-size:12px;font-weight:500}
+.pill div{flex:1;padding:8px;border-left:1.5px solid var(--black)}
+.pill div:first-child{border-left:0}
+.btn{background:var(--black);color:var(--neon);border-radius:14px;height:50px;display:flex;align-items:center;justify-content:space-between;padding:0 18px;font-weight:800;font-size:16px}
+/* copy */
+.copy{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.copy div{padding:18px;font-size:17px;line-height:1.55}
+.copy .yes{background:var(--neon);color:var(--black)}
+.copy .no{border:1px solid rgba(255,255,255,.25)}
+.copy .no s{opacity:.7}
+.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:6px}
+.terms div{border:1px solid rgba(255,255,255,.25);padding:16px;font-size:15px;line-height:1.5}
+.terms b{color:var(--neon)}
+.todo{border:1.5px dashed rgba(255,255,255,.35);height:170px;display:flex;align-items:center;justify-content:center;font-size:15px;text-align:center;padding:12px;opacity:.7}
+.todos{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:6px;margin-top:6px}
+.credits{font-size:13px;opacity:.6;line-height:1.7;margin-top:10px}
+@media (max-width:760px){
+  .ref,.type,.copy{grid-template-columns:1fr}
+  .photos{grid-template-columns:1fr 1fr;grid-template-rows:260px 180px 180px}
+  .photos figure:first-child{grid-column:span 2;grid-row:auto}
+  .pal{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="kicker">MINOR VISUAL CODE · MONO-02 · ROBIN BRUYNINCKX</p>
+  <h1>Velo<br><span>Antwerpen</span></h1>
+  <p class="sub">Fiets of plaats, meteen. Neon, zwart en wit. Antwerpen bij nacht, in pixelblokken. Niets van de rood-witte huisstijl.</p>
+
+  <h2><span>01 · ANTWERPEN</span><span>Wikimedia Commons · zwart-wit bewerkt</span></h2>
+  <div class="photos">
+    <figure><img class="bw" src="fotos/suikerrui-kathedraal.jpg" alt="Suikerrui met de kathedraal bij nacht"><figcaption class="n">Suikerrui</figcaption></figure>
+    <figure><img class="bw" src="fotos/kathedraal-nacht.jpg" alt="Kathedraaltoren bij nacht"><figcaption>Kathedraal</figcaption></figure>
+    <figure><img class="bw" src="fotos/mas-gevel.jpg" alt="Gevel van het MAS"><figcaption>MAS</figcaption></figure>
+    <figure><img class="bw" src="fotos/centraal-station-binnen.jpg" alt="Roltrappen in Antwerpen-Centraal"><figcaption>Centraal</figcaption></figure>
+    <figure><img class="bw" src="fotos/keyserlei-nacht.jpg" alt="De Keyserlei bij nacht"><figcaption>Keyserlei</figcaption></figure>
+  </div>
+
+  <h2><span>02 · REFERENTIE</span><span>Arch Guide</span></h2>
+  <div class="ref">
+    <img src="referentie-arch-guide.png" alt="Referentie: Arch Guide app-schermen met neonvlakken en pixelovergangen">
+    <ol>
+      <li>Foto en kleurvlak lopen in blokken in elkaar over. Wij doen dat met Antwerpen.</li>
+      <li>Titels zo groot dat ze bijna niet passen. Kleine labels erboven.</li>
+      <li>Genummerde lijsten. Bij ons: dichtstbijzijnde station eerst.</li>
+      <li>Kenmerken in outline-vakjes: fietsen, plaatsen, afstand.</li>
+      <li>Zwart op neon. Ook buiten in de zon leesbaar.</li>
+      <li>Hun blauw laten we weg. Enkel neon, zwart en wit.</li>
+    </ol>
+  </div>
+
+  <h2><span>03 · KLEUR</span><span>drie, niet meer</span></h2>
+  <div class="pal">
+    <div class="sw" style="background:var(--neon);color:var(--black)"><span>Accent · fietsen · actief</span><b>Neon<br>#D4FF1E</b></div>
+    <div class="sw" style="background:var(--black);box-shadow:inset 0 0 0 1px rgba(255,255,255,.3)"><span>Achtergrond</span><b>Zwart<br>#000000</b></div>
+    <div class="sw" style="background:var(--white);color:var(--black)"><span>Tekst · lijnen</span><b>Wit<br>#FFFFFF</b></div>
+  </div>
+  <div class="rules">
+    <div>Op neon altijd zwarte tekst.</div>
+    <div>Fietsen: gevulde blokjes. Plaatsen: lege blokjes met outline.</div>
+    <div>Leeg of vol? Het woord staat er, niet enkel een kleur.</div>
+    <div>Foto's in zwart-wit. Neon is het enige accent.</div>
+  </div>
+
+  <h2><span>04 · LETTER</span><span>Inter Tight · Google Fonts</span></h2>
+  <div class="type">
+    <div class="big">Groen&shy;plaats<br>7</div>
+    <div class="scale">
+      <p style="font-size:44px;font-weight:800;letter-spacing:-.04em;line-height:1">Titel 44 / 800</p>
+      <p style="font-size:24px;font-weight:700">Station 24 / 700</p>
+      <p style="font-size:16px;line-height:1.5">Body 16 / 400. Nooit kleiner voor lopende tekst.</p>
+      <p style="font-size:12px;font-weight:500;letter-spacing:.04em">LABEL 12 / 500 · ENKEL VOOR BIJZAKEN</p>
+      <p style="font-size:16px;font-style:italic;margin-top:16px;opacity:.7">Stand van 14:02</p>
+    </div>
+  </div>
+
+  <h2><span>05 · SCHERMEN</span><span>lo-fi, iPhone</span></h2>
+  <div class="phones">
+
+    <!-- Onboarding -->
+    <div>
+      <div class="phone"><div class="screen">
+        <div class="island"></div><div class="status"><span>9:41</span><span>5G ▮</span></div>
+        <img class="bw" src="fotos/kathedraal-nacht.jpg" alt="" style="position:absolute;inset:0;height:60%">
+        <div class="px" id="pxOnb" style="top:41%;height:14%;grid-template-columns:repeat(10,1fr);grid-template-rows:repeat(3,1fr)"></div>
+        <div style="position:absolute;top:0;left:0;right:0;bottom:0;z-index:3">
+          <div style="position:absolute;top:44px;left:18px;font-size:11px;font-weight:700;line-height:1.15;background:var(--black);padding:3px 5px">VELO<br>ANTWERPEN</div>
+          <div style="position:absolute;bottom:118px;left:18px;right:18px;color:var(--black)">
+            <div style="font-size:50px;font-weight:800;letter-spacing:-.055em;line-height:.86">Fiets<br>of plaats.</div>
+            <div style="font-size:16px;margin-top:10px">Dichtstbij eerst. Live van 323 stations.</div>
+          </div>
+          <div style="position:absolute;bottom:24px;left:18px;right:18px;display:flex;justify-content:space-between;align-items:end;color:var(--black)">
+            <span class="lbl">01 / 03</span><span style="font-size:30px;font-weight:800;letter-spacing:-.04em">Start</span>
+          </div>
+        </div>
+        <div style="position:absolute;left:0;right:0;bottom:0;height:46%;background:var(--neon);z-index:1"></div>
+      </div></div>
+      <p class="cap">Onboarding · eerste keer openen</p>
+    </div>
+
+    <!-- Nearby -->
+    <div>
+      <div class="phone"><div class="screen">
+        <div class="island"></div><div class="status"><span>9:41</span><span>5G ▮</span></div>
+        <svg viewBox="0 0 262 250" style="position:absolute;top:0;left:0;width:100%;height:250px;background:#111">
+          <path d="M-10 30 C 50 60, 70 120, 60 170 S 40 240, 20 270 L -10 270 Z" fill="#050505"/>
+          <g stroke="#2a2a2a" stroke-width="2" fill="none">
+            <path d="M80 0 L 120 250"/><path d="M140 0 L 150 250"/><path d="M190 0 L 210 250"/>
+            <path d="M60 70 L 262 90"/><path d="M70 140 L 262 150"/><path d="M60 200 L 262 215"/>
+            <circle cx="170" cy="120" r="70"/>
+          </g>
+          <g font-family="Inter Tight" font-weight="800" font-size="12">
+            <rect x="96" y="92" width="26" height="26" fill="#D4FF1E"/><text x="105" y="110" fill="#000">7</text>
+            <rect x="160" y="140" width="26" height="26" fill="#D4FF1E"/><text x="165" y="158" fill="#000">13</text>
+            <rect x="196" y="60" width="26" height="26" fill="#D4FF1E"/><text x="205" y="78" fill="#000">4</text>
+            <rect x="140" y="196" width="26" height="26" fill="#000" stroke="#fff" stroke-width="1.5"/><text x="149" y="214" fill="#fff">0</text>
+            <circle cx="131" cy="129" r="6" fill="#fff" stroke="#000" stroke-width="2"/>
+          </g>
+          <text x="12" y="236" font-size="10" fill="#555" font-family="Inter Tight">Schelde</text>
+        </svg>
+        <div class="px" id="pxMap" style="top:226px;height:28px;grid-template-columns:repeat(13,1fr);grid-template-rows:repeat(2,1fr)"></div>
+        <div style="position:absolute;top:262px;left:16px;right:16px;z-index:3">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div style="font-size:30px;font-weight:800;letter-spacing:-.045em;line-height:.88">Dicht&shy;bij</div>
+            <div class="toggle"><span class="on">Fiets</span><span>Plaats</span></div>
+          </div>
+          <div style="margin-top:10px">
+            <div class="row"><span class="n">01</span><div><div class="nm">Groenplaats</div><div class="ad">120 m · 033</div></div><span class="cnt">7</span></div>
+            <div class="row"><span class="n">02</span><div><div class="nm">Meir</div><div class="ad">340 m · 041</div></div><span class="cnt">13</span></div>
+            <div class="row off"><span class="n">03</span><div><div class="nm">Blauwtorenplein</div><div class="ad">610 m · 077</div></div><span class="cnt">LEEG</span></div>
+          </div>
+        </div>
+        <div class="tabbar"><span class="on">Dichtbij</span><span>Favorieten</span><span>Profiel</span></div>
+      </div></div>
+      <p class="cap">Dichtbij · donkere Apple-kaart + lijst</p>
+    </div>
+
+    <!-- Detail -->
+    <div>
+      <div class="phone"><div class="screen" style="background:var(--neon);color:var(--black)">
+        <div class="island"></div><div class="status" style="color:#fff"><span>9:41</span><span>5G ▮</span></div>
+        <img class="bw" src="fotos/centraal-station-binnen.jpg" alt="" style="position:absolute;top:0;left:0;right:0;height:215px">
+        <div class="px" id="pxDet" style="top:172px;height:44px;grid-template-columns:repeat(13,1fr);grid-template-rows:repeat(3,1fr)"></div>
+        <div style="position:absolute;top:226px;left:18px;right:18px;z-index:3">
+          <div style="display:flex;justify-content:space-between"><span class="lbl">005 · Kievitplein</span><span style="font-size:18px;font-weight:800">★</span></div>
+          <div style="font-size:38px;font-weight:800;letter-spacing:-.055em;line-height:.86;margin-top:4px">Centraal<br>Station</div>
+          <div style="display:flex;align-items:baseline;gap:8px;margin-top:10px"><span style="font-size:46px;font-weight:800;letter-spacing:-.05em">30</span><span style="font-size:16px">fietsen</span><span style="margin-left:auto;font-size:16px">6 vrij</span></div>
+          <div class="grid" id="grid" style="margin-top:6px"></div>
+          <div class="pill" style="margin-top:12px"><div>30 fietsen</div><div>6 plaatsen</div><div>450 m</div></div>
+          <div class="btn" style="margin-top:12px"><span>Route</span><span>→</span></div>
+        </div>
+      </div></div>
+      <p class="cap">Station · elk blokje is een plaats</p>
+    </div>
+
+    <!-- Profile -->
+    <div>
+      <div class="phone"><div class="screen">
+        <div class="island"></div><div class="status"><span>9:41</span><span>5G ▮</span></div>
+        <img class="bw" src="fotos/mas-gevel.jpg" alt="" style="position:absolute;top:0;left:0;right:0;height:170px;object-position:top">
+        <div class="px" id="pxPro" style="top:134px;height:36px;grid-template-columns:repeat(13,1fr);grid-template-rows:repeat(2,1fr)"></div>
+        <div style="position:absolute;top:184px;left:18px;right:18px;z-index:3">
+          <span class="lbl" style="opacity:.6">JOUW RITTEN</span>
+          <div style="margin-top:6px;display:flex;align-items:baseline;gap:6px"><span style="font-size:60px;font-weight:800;letter-spacing:-.06em;color:var(--neon);line-height:.9">27</span><span style="font-size:16px">van 323 stations</span></div>
+          <div id="prog" style="display:grid;grid-template-columns:repeat(20,1fr);gap:2px;margin-top:10px"></div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:16px">
+            <div style="background:var(--neon);color:var(--black);padding:12px"><div style="font-size:32px;font-weight:800;letter-spacing:-.04em">64</div><div style="font-size:13px">ritten</div></div>
+            <div style="border:1.5px solid var(--white);padding:12px"><div style="font-size:18px;font-weight:800;line-height:1.05">Groen&shy;plaats</div><div style="font-size:13px;margin-top:4px;opacity:.7">vaakst</div></div>
+          </div>
+          <div style="margin-top:14px;font-size:16px;border-top:1px solid rgba(255,255,255,.25);padding-top:12px;display:flex;justify-content:space-between"><span>Start met</span><span style="color:var(--neon)">Fiets</span></div>
+          <div style="font-size:16px;border-top:1px solid rgba(255,255,255,.25);padding-top:12px;margin-top:12px">Afmelden</div>
+        </div>
+        <div class="tabbar"><span>Dichtbij</span><span>Favorieten</span><span class="on">Profiel</span></div>
+      </div></div>
+      <p class="cap">Profiel · voortgang uit Supabase</p>
+    </div>
+  </div>
+
+  <h2><span>06 · TOON</span><span>kort, droog, Antwerps</span></h2>
+  <div class="copy">
+    <div class="yes">7 fietsen. 120 m.<br>Leeg. Probeer Meir, 200 m.<br>Geen internet. Stand van 14:02.<br>Niets gevonden voor "grote mrkt".<br>Nog geen favorieten. Tik op ☆ bij een station.</div>
+    <div class="no"><s>Ontdek de stad op twee wielen!</s><br><s>Oeps! Er ging iets mis.</s><br><s>Jouw ultieme fietsbuddy.</s><br><s>Klaar om te vertrekken?</s><br><s>Naadloos onderweg in Antwerpen.</s></div>
+  </div>
+
+  <h2><span>07 · NOG AAN TE VULLEN</span><span>echte app-UI</span></h2>
+  <div class="terms">
+    <div><b>Mobbin</b> · "map bottom sheet", "transit station detail", "bike sharing"</div>
+    <div><b>Dribbble</b> · "neon black app ui", "brutalist mobile app", "pixel transition"</div>
+    <div><b>Behance</b> · "city guide app", "Swiss style mobile", "big typography app"</div>
+  </div>
+  <div class="todos">
+    <div class="todo">screenshot<br>kaart met eigen markers</div>
+    <div class="todo">screenshot<br>lijst met grote cijfers</div>
+    <div class="todo">screenshot<br>detail met data-visualisatie</div>
+    <div class="todo">screenshot<br>onboarding met foto</div>
+  </div>
+
+  <p class="credits">Foto's: Giles Laurent (CC BY-SA 4.0), Michael Segers (CC BY 4.0), Trougnouf (CC BY 4.0), Vasyatka1 (CC BY-SA 4.0, 2×), via Wikimedia Commons, bewerkt naar zwart-wit. Details in fotos/CREDITS.md. Referentie: Arch Guide-concept (aangeleverd door Robin).</p>
+</div>
+
+<script>
+// Pixel edge: transparent above, neon/black below with ragged blocks
+function edge(id, cols, rows, color, density){
+  const el=document.getElementById(id); if(!el) return;
+  for(let r=0;r<rows;r++) for(let c=0;c<cols;c++){
+    const i=document.createElement('i');
+    const p = r===rows-1 ? 1 : density(r,rows);
+    if(Math.random()<p) i.style.background=color;
+    el.appendChild(i);
+  }
+}
+edge('pxOnb',10,3,'var(--neon)',(r)=>r===0?.15:.5);
+edge('pxMap',13,2,'var(--black)',()=>.45);
+edge('pxDet',13,3,'var(--neon)',(r)=>r===0?.2:.55);
+edge('pxPro',13,2,'var(--black)',()=>.45);
+// 36 places: 30 bikes filled, 6 empty
+const g=document.getElementById('grid');
+for(let k=0;k<36;k++){const i=document.createElement('i'); if(k<30) i.className='b'; g.appendChild(i);}
+// progress 27/323 across 40 blocks
+const p=document.getElementById('prog');
+for(let k=0;k<40;k++){const i=document.createElement('i'); i.style.cssText='aspect-ratio:1;display:block;'+(k<4?'background:var(--neon)':'border:1px solid rgba(255,255,255,.3)'); p.appendChild(i);}
+</script>
+</body>
+</html>
