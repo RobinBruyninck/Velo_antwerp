@@ -69,7 +69,10 @@ export default function MapScreen() {
         showsUserLocation
         showsPointsOfInterests={false}
         showsCompass={false}
-        onPress={() => setSelectedId(null)}
+        onPress={(e) => {
+          // iOS also fires the map press when a marker is tapped.
+          if (e.nativeEvent.action !== "marker-press") setSelectedId(null);
+        }}
       >
         {stations.map((s) => (
           <StationMarker

@@ -1,3 +1,4 @@
+import { makeRedirectUri } from "expo-auth-session";
 import { useState } from "react";
 import {
   KeyboardAvoidingView,
@@ -138,6 +139,12 @@ export default function LoginScreen() {
             loading={busy === "google"}
             disabled={busy !== null}
           />
+
+          {__DEV__ ? (
+            <Text style={styles.devText} selectable>
+              Redirect voor Supabase: {makeRedirectUri()}
+            </Text>
+          ) : null}
 
           {!configured ? (
             <View style={styles.devNote}>
