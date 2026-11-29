@@ -2,17 +2,26 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, type ViewStyle } from "
 
 import { colors, fonts, TOUCH } from "@/constants/theme";
 
+type Variant = "black" | "outline" | "white" | "neon";
+
 type Props = {
   label: string;
   onPress: () => void;
-  variant?: "neon" | "outline" | "white";
+  variant?: Variant;
   loading?: boolean;
   disabled?: boolean;
   style?: ViewStyle;
 };
 
-export function Button({ label, onPress, variant = "neon", loading, disabled, style }: Props) {
-  const textColor = variant === "outline" ? colors.white : colors.black;
+const TEXT: Record<Variant, string> = {
+  black: colors.neon,
+  outline: colors.black,
+  white: colors.black,
+  neon: colors.black,
+};
+
+/** Default is a black block with neon text, for use on neon screens. */
+export function Button({ label, onPress, variant = "black", loading, disabled, style }: Props) {
   return (
     <Pressable
       onPress={onPress}
@@ -26,9 +35,9 @@ export function Button({ label, onPress, variant = "neon", loading, disabled, st
       ]}
     >
       {loading ? (
-        <ActivityIndicator color={textColor} />
+        <ActivityIndicator color={TEXT[variant]} />
       ) : (
-        <Text style={[styles.label, { color: textColor }]}>{label}</Text>
+        <Text style={[styles.label, { color: TEXT[variant] }]}>{label}</Text>
       )}
     </Pressable>
   );
@@ -41,9 +50,10 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
+  black: { backgroundColor: colors.black },
   neon: { backgroundColor: colors.neon },
   white: { backgroundColor: colors.white },
-  outline: { borderWidth: 1.5, borderColor: colors.white },
+  outline: { borderWidth: 2, borderColor: colors.black },
   pressed: { opacity: 0.6 },
   label: { fontFamily: fonts.bold, fontSize: 17 },
 });

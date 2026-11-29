@@ -39,11 +39,12 @@ function RootStack() {
 
   return (
     <Stack
-      screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.black } }}
+      screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.neon } }}
     >
       <Stack.Protected guard={signedIn}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="station/[id]" />
+        <Stack.Screen name="credits" />
       </Stack.Protected>
       <Stack.Protected guard={!signedIn}>
         <Stack.Screen name="login" />
@@ -59,7 +60,7 @@ export default function RootLayout() {
         <LocationProvider>
           <ModeProvider>
             <UserDataProvider>
-              <StatusBar style="light" />
+              <StatusBar style="dark" />
               <RootStack />
             </UserDataProvider>
           </ModeProvider>

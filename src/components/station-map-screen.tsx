@@ -6,6 +6,7 @@ import MapView, { Marker } from "react-native-maps";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { ModeToggle } from "@/components/mode-toggle";
+import { PixelEdge } from "@/components/pixel-edge";
 import { PixelGrid } from "@/components/pixel-grid";
 import { StatusBanner } from "@/components/status-banner";
 import { colors, fonts, TOUCH } from "@/constants/theme";
@@ -18,53 +19,64 @@ import { useStations } from "@/providers/stations-provider";
 
 const CITY_ZOOM = { latitudeDelta: 0.06, longitudeDelta: 0.06 };
 const STREET_ZOOM = { latitudeDelta: 0.012, longitudeDelta: 0.012 };
+/** Below this latitudeDelta markers show their number; above it they are small pixels. */
+const NUMBERS_FROM = 0.03;
 
-const LEVEL_STYLE: Record<Level, { box: object; text: object }> = {
-  plenty: { box: { backgroundColor: colors.neon }, text: { color: colors.black } },
-  few: { box: { backgroundColor: colors.white }, text: { color: colors.black } },
-  none: {
-    box: { backgroundColor: colors.black, borderWidth: 1.5, borderColor: colors.white },
-    text: { color: colors.white },
-  },
+const LEVEL_FILL: Record<Level, object> = {
+  plenty: { backgroundColor: colors.neon },
+  few: { backgroundColor: colors.white },
+  none: { backgroundColor: colors.black, borderWidth: 2, borderColor: colors.white },
+};
+const LEVEL_TEXT: Record<Level, object> = {
+  plenty: { color: colors.black },
+  few: { color: colors.black },
+  none: { color: colors.white },
 };
 
 function StationMarker({
   station,
   mode,
   selected,
+  detailed,
   onPress,
 }: {
   station: Station;
   mode: Mode;
   selected: boolean;
+  detailed: boolean;
   onPress: () => void;
 }) {
   const count = countFor(station, mode);
   const level = levelFor(station, mode);
+  const big = detailed || selected;
   return (
     <Marker
       // Re-mount when the look changes, so tracksViewChanges can stay off (faster).
-      key={`${station.id}-${mode}-${count}-${selected}`}
+      key={`${station.id}-${mode}-${count}-${selected}-${big}`}
       coordinate={station}
       onPress={onPress}
       tracksViewChanges={false}
       anchor={{ x: 0.5, y: 0.5 }}
-      zIndex={selected ? 2 : 1}
+      zIndex={selected ? 3 : level === "none" ? 1 : 2}
       accessibilityLabel={`${station.name}, ${count} ${unitFor(count, mode)}`}
     >
-      <View style={[styles.marker, LEVEL_STYLE[level].box, selected && styles.markerSelected]}>
-        <Text style={[styles.markerText, LEVEL_STYLE[level].text]}>
-          {station.isOpen ? count : "×"}
-        </Text>
-      </View>
+      {big ? (
+        <View style={[styles.marker, LEVEL_FILL[level], selected && styles.markerSelected]}>
+          <Text style={[styles.markerText, LEVEL_TEXT[level]]}>
+            {station.isOpen ? count : "×"}
+          </Text>
+        </View>
+      ) : (
+        <View style={[styles.pixel, LEVEL_FILL[level], level === "none" && styles.pixelNone]} />
+      )}
     </Marker>
   );
 }
 
-/** Own position: white dot with a neon ring (no system blue). */
+/** Own position: white dot in a neon ring (no system blue). */
 function UserMarker({ coords }: { coords: Coords }) {
   return (
-    <Marker coordinate={coords} anchor={{ x: 0.5, y: 0.5 }} zIndex={3} tracksViewChanges={false}>
+    <Marker coordinate={coords} anchor={{ x: 0.5, y: 0.5 }} zIndex={4} tracksViewChanges={false}>
       <View style={styles.userRing}>
         <View style={styles.userDot} />
       </View>
@@ -72,7 +84,7 @@ function UserMarker({ coords }: { coords: Coords }) {
   );
 }
 
-function Legend({ mode }: { mode: Mode }) {
+function Legend() {
   const items: { level: Level; label: string }[] = [
     { level: "plenty", label: "3+" },
     { level: "few", label: "1–2" },
@@ -80,10 +92,9 @@ function Legend({ mode }: { mode: Mode }) {
   ];
   return (
     <View style={styles.legend}>
-      <Text style={styles.legendTitle}>{mode === "bike" ? "Fietsen" : "Plaatsen"}</Text>
       {items.map((i) => (
         <View key={i.level} style={styles.legendItem}>
-          <View style={[styles.legendSwatch, LEVEL_STYLE[i.level].box]} />
+          <View style={[styles.legendSwatch, LEVEL_FILL[i.level]]} />
           <Text style={styles.legendText}>{i.label}</Text>
         </View>
       ))}
@@ -96,6 +107,7 @@ export default function StationMapScreen() {
   const { mode } = useMode();
   const { coords, isReal, denied, request } = useUserLocation();
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [detailed, setDetailed] = useState(false);
   const mapRef = useRef<MapView>(null);
   const centredOnUser = useRef(false);
 
@@ -127,12 +139,15 @@ export default function StationMapScreen() {
   function select(station: Station) {
     setSelectedId(station.id);
     mapRef.current?.animateToRegion(
-      { latitude: station.latitude, longitude: station.longitude, ...STREET_ZOOM },
+      // Shift the centre down a little so the station sits above the card.
+      {
+        latitude: station.latitude - STREET_ZOOM.latitudeDelta * 0.2,
+        longitude: station.longitude,
+        ...STREET_ZOOM,
+      },
       300,
     );
   }
-
-  const selectedCount = selected ? countFor(selected, mode) : 0;
 
   return (
     <View style={styles.container}>
@@ -143,9 +158,11 @@ export default function StationMapScreen() {
         userInterfaceStyle="dark"
         mapType="mutedStandard"
         showsPointsOfInterests={false}
+        showsBuildings={false}
         showsCompass={false}
         showsScale={false}
         toolbarEnabled={false}
+        onRegionChangeComplete={(r) => setDetailed(r.latitudeDelta < NUMBERS_FROM)}
         onPress={(e) => {
           // iOS also fires the map press when a marker is tapped.
           if (e.nativeEvent.action !== "marker-press") setSelectedId(null);
@@ -156,6 +173,7 @@ export default function StationMapScreen() {
             key={s.id}
             station={s}
             mode={mode}
+            detailed={detailed}
             selected={s.id === selectedId}
             onPress={() => select(s)}
           />
@@ -163,23 +181,39 @@ export default function StationMapScreen() {
         {isReal ? <UserMarker coords={coords} /> : null}
       </MapView>
 
-      <SafeAreaView style={styles.top} edges={["top"]} pointerEvents="box-none">
-        <View style={styles.summary}>
-          <Text style={styles.summaryBig}>{stations.length ? available : "–"}</Text>
-          <Text style={styles.summaryText}>
-            {`stations met ${mode === "bike" ? "een fiets" : "een vrije plaats"}`}
-            {lastFetched ? `\nstand van ${formatTime(lastFetched)}` : "\nladen"}
-          </Text>
+      {/* Neon header that breaks into pixel blocks over the map. */}
+      <View style={styles.top} pointerEvents="box-none">
+        <SafeAreaView edges={["top"]} style={styles.header}>
+          <View style={styles.headRow}>
+            <View>
+              <Text style={styles.brand}>Velo</Text>
+              <Text style={styles.brandSub}>Antwerpen</Text>
+            </View>
+            <View style={styles.countBox}>
+              <Text style={styles.count}>{stations.length ? available : "–"}</Text>
+              <Text style={styles.countText}>
+                {mode === "bike" ? "stations\nmet fiets" : "stations\nmet plaats"}
+              </Text>
+            </View>
+          </View>
+          <ModeToggle />
+          <View style={styles.metaRow}>
+            <Legend />
+            <Text style={styles.updated}>
+              {lastFetched ? formatTime(lastFetched) : "laden"}
+            </Text>
+          </View>
+          <StatusBanner />
+          {denied ? (
+            <Pressable onPress={request} style={styles.hint} accessibilityRole="button">
+              <Text style={styles.hintText}>Locatie staat uit. Tik om aan te zetten.</Text>
+            </Pressable>
+          ) : null}
+        </SafeAreaView>
+        <View style={styles.edge} pointerEvents="none">
+          <PixelEdge color={colors.neon} side="top" cell={18} rows={3} seed={3} />
         </View>
-        <ModeToggle />
-        <Legend mode={mode} />
-        <StatusBanner />
-        {denied ? (
-          <Pressable onPress={request} style={styles.hint} accessibilityRole="button">
-            <Text style={styles.hintText}>Locatie staat uit. Tik om aan te zetten.</Text>
-          </Pressable>
-        ) : null}
-      </SafeAreaView>
+      </View>
 
       <View style={styles.bottom} pointerEvents="box-none">
         <Pressable
@@ -188,63 +222,63 @@ export default function StationMapScreen() {
           accessibilityRole="button"
           accessibilityLabel="Mijn locatie"
         >
-          <SymbolView name="location.fill" tintColor={colors.black} size={22} />
+          <SymbolView name="location.fill" tintColor={colors.neon} size={22} />
         </Pressable>
 
         {selected ? (
           <View style={styles.card}>
             <View style={styles.cardHead}>
-              <View style={styles.cardText}>
-                <Text style={styles.cardMeta}>
-                  N° {selected.number}
-                  {isReal ? ` · ${formatDistance(distance(coords, selected))}` : ""}
-                  {selected.isOpen ? "" : " · Gesloten"}
-                </Text>
-                <Text style={styles.cardName} numberOfLines={2}>
-                  {selected.name}
-                </Text>
-              </View>
+              <Text style={styles.cardMeta}>
+                N° {selected.number}
+                {isReal ? ` · ${formatDistance(distance(coords, selected))}` : ""}
+                {selected.isOpen ? "" : " · Gesloten"}
+              </Text>
               <Pressable
                 onPress={() => setSelectedId(null)}
                 style={styles.close}
                 accessibilityRole="button"
                 accessibilityLabel="Sluiten"
               >
-                <SymbolView name="xmark" tintColor={colors.white} size={18} />
+                <SymbolView name="xmark" tintColor={colors.black} size={18} />
               </Pressable>
             </View>
+            <Text style={styles.cardName} numberOfLines={2}>
+              {selected.name}
+            </Text>
 
             <View style={styles.cardNumbers}>
-              <View>
-                <Text style={[styles.cardBig, mode === "bike" && styles.cardBigActive]}>
+              <View style={[styles.cardNumber, mode === "bike" && styles.cardNumberActive]}>
+                <Text style={[styles.cardBig, mode === "bike" && styles.onBlack]}>
                   {selected.freeBikes}
                 </Text>
-                <Text style={styles.cardUnit}>
+                <Text style={[styles.cardUnit, mode === "bike" && styles.onBlack]}>
                   {selected.freeBikes === 1 ? "fiets" : "fietsen"}
                 </Text>
               </View>
-              <View>
-                <Text style={[styles.cardBig, mode === "slot" && styles.cardBigActive]}>
+              <View style={[styles.cardNumber, mode === "slot" && styles.cardNumberActive]}>
+                <Text style={[styles.cardBig, mode === "slot" && styles.onBlack]}>
                   {selected.emptySlots}
                 </Text>
-                <Text style={styles.cardUnit}>
-                  {selected.emptySlots === 1 ? "vrije plaats" : "vrije plaatsen"}
+                <Text style={[styles.cardUnit, mode === "slot" && styles.onBlack]}>
+                  {selected.emptySlots === 1 ? "plaats" : "plaatsen"}
                 </Text>
               </View>
+              <View style={styles.cardGrid}>
+                <PixelGrid
+                  bikes={selected.freeBikes}
+                  capacity={selected.capacity}
+                  size={9}
+                  columns={9}
+                />
+              </View>
             </View>
-
-            <PixelGrid
-              bikes={selected.freeBikes}
-              capacity={selected.capacity}
-              size={12}
-              columns={18}
-            />
 
             <Link href={{ pathname: "/station/[id]", params: { id: selected.id } }} asChild>
               <Pressable style={styles.cardButton} accessibilityRole="button">
                 <Text style={styles.cardButtonText}>
-                  {selectedCount === 0 ? "Bekijk alternatief" : "Bekijk station"}
+                  {countFor(selected, mode) === 0 ? "Bekijk alternatief" : "Bekijk station"}
                 </Text>
+                <SymbolView name="arrow.right" tintColor={colors.neon} size={18} />
               </Pressable>
             </Link>
           </View>
@@ -256,48 +290,48 @@ export default function StationMapScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.black },
-  top: { position: "absolute", top: 0, left: 16, right: 16, gap: 8, paddingTop: 8 },
-  summary: {
+
+  top: { position: "absolute", top: 0, left: 0, right: 0 },
+  header: { backgroundColor: colors.neon, paddingHorizontal: 16, paddingBottom: 12, gap: 10 },
+  edge: { height: 54 },
+  headRow: {
     flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    alignSelf: "flex-start",
-    backgroundColor: colors.black,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
+    justifyContent: "space-between",
+    alignItems: "flex-end",
+    paddingTop: 4,
   },
-  summaryBig: { color: colors.neon, fontFamily: fonts.extraBold, fontSize: 32, lineHeight: 36 },
-  summaryText: { color: colors.white, fontFamily: fonts.medium, fontSize: 13, lineHeight: 16 },
-  legend: {
-    flexDirection: "row",
-    alignItems: "center",
-    alignSelf: "flex-start",
-    gap: 12,
-    backgroundColor: colors.black,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
+  brand: {
+    color: colors.black,
+    fontFamily: fonts.extraBold,
+    fontSize: 34,
+    lineHeight: 34,
+    letterSpacing: -1.2,
   },
-  legendTitle: { color: colors.white, fontFamily: fonts.bold, fontSize: 13 },
-  legendItem: { flexDirection: "row", alignItems: "center", gap: 4 },
-  legendSwatch: { width: 14, height: 14 },
-  legendText: { color: colors.white, fontFamily: fonts.medium, fontSize: 13 },
-  hint: {
-    minHeight: TOUCH,
-    justifyContent: "center",
-    alignSelf: "flex-start",
-    backgroundColor: colors.black,
-    paddingHorizontal: 10,
-  },
-  hintText: { color: colors.neon, fontFamily: fonts.bold, fontSize: 16 },
+  brandSub: { color: colors.black, fontFamily: fonts.bold, fontSize: 13, letterSpacing: 0.5 },
+  countBox: { flexDirection: "row", alignItems: "center", gap: 6 },
+  count: { color: colors.black, fontFamily: fonts.extraBold, fontSize: 34, lineHeight: 36 },
+  countText: { color: colors.black, fontFamily: fonts.bold, fontSize: 12, lineHeight: 14 },
+  metaRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
+  legend: { flexDirection: "row", alignItems: "center", gap: 12 },
+  legendItem: { flexDirection: "row", alignItems: "center", gap: 5 },
+  legendSwatch: { width: 14, height: 14, borderWidth: 2, borderColor: colors.black },
+  legendText: { color: colors.black, fontFamily: fonts.bold, fontSize: 13 },
+  updated: { color: colors.black, fontFamily: fonts.medium, fontSize: 13 },
+  hint: { minHeight: TOUCH, justifyContent: "center" },
+  hintText: { color: colors.black, fontFamily: fonts.bold, fontSize: 16, textDecorationLine: "underline" },
+
   marker: {
-    minWidth: 28,
-    height: 28,
+    minWidth: 30,
+    height: 30,
     paddingHorizontal: 4,
     alignItems: "center",
     justifyContent: "center",
   },
-  markerSelected: { transform: [{ scale: 1.35 }], borderWidth: 2, borderColor: colors.black },
-  markerText: { fontFamily: fonts.extraBold, fontSize: 14 },
+  markerSelected: { transform: [{ scale: 1.4 }], borderWidth: 2, borderColor: colors.black },
+  markerText: { fontFamily: fonts.extraBold, fontSize: 15 },
+  pixel: { width: 11, height: 11 },
+  pixelNone: { borderWidth: 1.5 },
+
   userRing: {
     width: 26,
     height: 26,
@@ -309,48 +343,56 @@ const styles = StyleSheet.create({
     borderColor: colors.black,
   },
   userDot: { width: 12, height: 12, borderRadius: 6, backgroundColor: colors.white },
-  bottom: { position: "absolute", left: 16, right: 16, bottom: 16, gap: 12 },
+
+  bottom: { position: "absolute", left: 12, right: 12, bottom: 12, gap: 10 },
   locate: {
     alignSelf: "flex-end",
     width: TOUCH + 8,
     height: TOUCH + 8,
-    backgroundColor: colors.neon,
+    backgroundColor: colors.black,
+    borderWidth: 2,
+    borderColor: colors.neon,
     alignItems: "center",
     justifyContent: "center",
   },
-  card: {
-    backgroundColor: colors.black,
-    borderWidth: 1.5,
-    borderColor: colors.white,
-    padding: 16,
-    gap: 14,
-  },
-  cardHead: { flexDirection: "row", gap: 12 },
-  cardText: { flex: 1 },
-  cardMeta: { color: colors.neon, fontFamily: fonts.bold, fontSize: 13 },
-  cardName: {
-    color: colors.white,
-    fontFamily: fonts.extraBold,
-    fontSize: 24,
-    letterSpacing: -0.5,
-  },
+  card: { backgroundColor: colors.neon, padding: 16, gap: 10 },
+  cardHead: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
+  cardMeta: { color: colors.black, fontFamily: fonts.bold, fontSize: 13, letterSpacing: 0.3 },
   close: {
     width: TOUCH,
     height: TOUCH,
     alignItems: "center",
     justifyContent: "center",
-    marginTop: -8,
-    marginRight: -8,
+    marginVertical: -10,
+    marginRight: -10,
   },
-  cardNumbers: { flexDirection: "row", gap: 32 },
-  cardBig: { color: colors.white, fontFamily: fonts.extraBold, fontSize: 40, lineHeight: 42 },
-  cardBigActive: { color: colors.neon },
-  cardUnit: { color: colors.white, fontFamily: fonts.medium, fontSize: 14 },
+  cardName: {
+    color: colors.black,
+    fontFamily: fonts.extraBold,
+    fontSize: 32,
+    lineHeight: 33,
+    letterSpacing: -1.2,
+  },
+  cardNumbers: { flexDirection: "row", gap: 8, alignItems: "stretch" },
+  cardNumber: {
+    minWidth: 76,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderWidth: 2,
+    borderColor: colors.black,
+  },
+  cardNumberActive: { backgroundColor: colors.black },
+  cardBig: { color: colors.black, fontFamily: fonts.extraBold, fontSize: 32, lineHeight: 34 },
+  cardUnit: { color: colors.black, fontFamily: fonts.medium, fontSize: 13 },
+  onBlack: { color: colors.neon },
+  cardGrid: { flex: 1, alignItems: "flex-end", justifyContent: "center" },
   cardButton: {
-    minHeight: TOUCH + 4,
-    backgroundColor: colors.neon,
+    minHeight: TOUCH + 8,
+    backgroundColor: colors.black,
+    flexDirection: "row",
     alignItems: "center",
-    justifyContent: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 16,
   },
-  cardButtonText: { color: colors.black, fontFamily: fonts.bold, fontSize: 17 },
+  cardButtonText: { color: colors.neon, fontFamily: fonts.bold, fontSize: 17 },
 });

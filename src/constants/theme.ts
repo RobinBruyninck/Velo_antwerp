@@ -2,9 +2,11 @@ export const colors = {
   neon: "#D4FF1E",
   black: "#000000",
   white: "#FFFFFF",
-  /** Lines and muted text: white with transparency, no new colours. */
-  line: "rgba(255,255,255,0.2)",
-  muted: "rgba(255,255,255,0.6)",
+  /** Lines and muted text: black or white with transparency, no new colours. */
+  line: "rgba(0,0,0,0.2)",
+  muted: "rgba(0,0,0,0.6)",
+  lineOnDark: "rgba(255,255,255,0.2)",
+  mutedOnDark: "rgba(255,255,255,0.6)",
 } as const;
 
 export const fonts = {

@@ -13,7 +13,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { Button } from "@/components/button";
-import { PixelGrid } from "@/components/pixel-grid";
+import { PhotoBand } from "@/components/photo-band";
 import { ScreenTitle } from "@/components/screen-title";
 import { colors, fonts, TOUCH } from "@/constants/theme";
 import { useAuth } from "@/providers/auth-provider";
@@ -62,10 +62,18 @@ export default function LoginScreen() {
         behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-          <PixelGrid bikes={7} capacity={12} size={14} columns={12} />
-          <ScreenTitle kicker="Antwerpen" title="Velo" highlight={formMode === "login" ? "Log in" : "Account"} />
-          <Text style={styles.lead}>Zie meteen waar een fiets staat of een plaats vrij is.</Text>
+          <View style={styles.pad}>
+            <ScreenTitle
+              kicker="Antwerpen"
+              right="Velo"
+              title="Fiets of"
+              highlight="plaats"
+            />
+            <Text style={styles.lead}>In tien seconden zien waar een fiets staat of een plaats vrij is.</Text>
+          </View>
+          <PhotoBand photo="suikerrui" height={190} seed={4} focusY={45} />
 
+          <View style={[styles.pad, styles.form]}>
           <View style={styles.switch}>
             {(["login", "signup"] as const).map((m) => (
               <Pressable
@@ -154,6 +162,7 @@ export default function LoginScreen() {
               <Button label="Bekijk de app zonder account" variant="outline" onPress={continueAsGuest} />
             </View>
           ) : null}
+          </View>
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -161,43 +170,45 @@ export default function LoginScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.black },
+  container: { flex: 1, backgroundColor: colors.neon },
   flex: { flex: 1 },
-  content: { paddingHorizontal: 24, paddingVertical: 24, gap: 20 },
-  lead: { color: colors.white, fontFamily: fonts.regular, fontSize: 17, lineHeight: 24 },
-  switch: { flexDirection: "row", borderWidth: 1.5, borderColor: colors.white },
+  content: { paddingVertical: 16, gap: 20 },
+  pad: { paddingHorizontal: 20, gap: 12 },
+  form: { gap: 16 },
+  lead: { color: colors.black, fontFamily: fonts.medium, fontSize: 17, lineHeight: 23 },
+  switch: { flexDirection: "row", borderWidth: 2, borderColor: colors.black },
   switchItem: { flex: 1, minHeight: TOUCH, alignItems: "center", justifyContent: "center" },
-  switchActive: { backgroundColor: colors.neon },
-  switchText: { color: colors.white, fontFamily: fonts.bold, fontSize: 16 },
-  switchTextActive: { color: colors.black },
+  switchActive: { backgroundColor: colors.black },
+  switchText: { color: colors.black, fontFamily: fonts.bold, fontSize: 16 },
+  switchTextActive: { color: colors.neon },
   field: { gap: 6 },
-  label: { color: colors.white, fontFamily: fonts.bold, fontSize: 14 },
+  label: { color: colors.black, fontFamily: fonts.bold, fontSize: 14 },
   input: {
     minHeight: TOUCH + 8,
-    borderWidth: 1.5,
-    borderColor: colors.white,
+    borderWidth: 2,
+    borderColor: colors.black,
     paddingHorizontal: 14,
-    color: colors.white,
+    color: colors.black,
     fontFamily: fonts.medium,
     fontSize: 17,
   },
   error: {
-    color: colors.black,
-    backgroundColor: colors.white,
+    color: colors.white,
+    backgroundColor: colors.black,
     padding: 12,
     fontFamily: fonts.bold,
     fontSize: 16,
   },
   info: {
-    color: colors.black,
-    backgroundColor: colors.neon,
+    color: colors.neon,
+    backgroundColor: colors.black,
     padding: 12,
     fontFamily: fonts.bold,
     fontSize: 16,
   },
   or: { flexDirection: "row", alignItems: "center", gap: 12 },
-  line: { flex: 1, height: 1, backgroundColor: colors.line },
-  orText: { color: colors.muted, fontFamily: fonts.medium, fontSize: 14 },
-  devNote: { gap: 12, marginTop: 12, paddingTop: 20, borderTopWidth: 1, borderTopColor: colors.line },
-  devText: { color: colors.muted, fontFamily: fonts.regular, fontSize: 16 },
+  line: { flex: 1, height: 2, backgroundColor: colors.black },
+  orText: { color: colors.black, fontFamily: fonts.bold, fontSize: 14 },
+  devNote: { gap: 12, marginTop: 4, paddingTop: 16, borderTopWidth: 2, borderTopColor: colors.black },
+  devText: { color: colors.muted, fontFamily: fonts.regular, fontSize: 14 },
 });

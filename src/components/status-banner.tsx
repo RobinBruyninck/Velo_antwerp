@@ -34,8 +34,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 12,
     padding: 12,
-    borderWidth: 1.5,
-    borderColor: colors.white,
     backgroundColor: colors.black,
   },
   text: { flex: 1, color: colors.white, fontFamily: fonts.medium, fontSize: 16 },

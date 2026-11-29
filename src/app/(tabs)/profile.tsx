@@ -4,6 +4,7 @@ import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { Button } from "@/components/button";
+import { PhotoBand } from "@/components/photo-band";
 import { ScreenTitle } from "@/components/screen-title";
 import { colors, fonts, TOUCH } from "@/constants/theme";
 import { useAuth } from "@/providers/auth-provider";
@@ -20,7 +21,10 @@ function ProgressBar({ value, total }: { value: number; total: number }) {
   return (
     <View style={styles.bar} accessibilityLabel={`${value} van ${total} stations bezocht`}>
       {Array.from({ length: blocks }, (_, i) => (
-        <View key={i} style={[styles.barBlock, i < filled || (i === 0 && value > 0) ? styles.barOn : styles.barOff]} />
+        <View
+          key={i}
+          style={[styles.barBlock, i < filled || (i === 0 && value > 0) ? styles.barOn : styles.barOff]}
+        />
       ))}
     </View>
   );
@@ -69,11 +73,14 @@ export default function ProfileScreen() {
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <ScreenTitle
-          kicker={session?.user.email ?? "Zonder account"}
-          title={profile?.display_name || "Pro"}
-          highlight={profile?.display_name ? undefined : "fiel"}
-        />
+        <View style={styles.pad}>
+          <ScreenTitle
+            kicker={session?.user.email ?? "Zonder account"}
+            title={profile?.display_name || "Pro"}
+            highlight={profile?.display_name ? undefined : "fiel"}
+          />
+        </View>
+        <PhotoBand photo="mas" height={150} seed={9} focusY={40} />
 
         {message ? <Text style={styles.message}>{message}</Text> : null}
 
@@ -145,6 +152,11 @@ export default function ProfileScreen() {
         <View style={styles.section}>
           <Text style={styles.label}>{canSave ? "04" : "03"} · Account</Text>
           <Button label={guest ? "Naar login" : "Uitloggen"} variant="outline" onPress={signOut} />
+          <Link href="/credits" asChild>
+            <Pressable style={styles.link} accessibilityRole="link">
+              <Text style={styles.linkText}>Credits en bronnen</Text>
+            </Pressable>
+          </Link>
         </View>
       </ScrollView>
     </SafeAreaView>
@@ -152,46 +164,53 @@ export default function ProfileScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.black },
-  content: { paddingHorizontal: 24, paddingTop: 16, paddingBottom: 48, gap: 32 },
-  section: { gap: 12 },
+  container: { flex: 1, backgroundColor: colors.neon },
+  content: { paddingBottom: 48, gap: 28 },
+  pad: { paddingHorizontal: 20 },
+  section: { gap: 12, paddingHorizontal: 20 },
   label: {
-    color: colors.neon,
+    color: colors.black,
     fontFamily: fonts.bold,
     fontSize: 13,
-    letterSpacing: 1,
+    letterSpacing: 0.5,
     textTransform: "uppercase",
+    borderTopWidth: 2,
+    borderTopColor: colors.black,
+    paddingTop: 10,
   },
   stats: { flexDirection: "row", gap: 32 },
-  statNumber: { color: colors.white, fontFamily: fonts.extraBold, fontSize: 56, lineHeight: 58 },
-  statLabel: { color: colors.white, fontFamily: fonts.medium, fontSize: 16 },
+  statNumber: { color: colors.black, fontFamily: fonts.extraBold, fontSize: 64, lineHeight: 64, letterSpacing: -2 },
+  statLabel: { color: colors.black, fontFamily: fonts.medium, fontSize: 16 },
   bar: { flexDirection: "row", gap: 3 },
-  barBlock: { flex: 1, height: 14 },
-  barOn: { backgroundColor: colors.neon },
-  barOff: { borderWidth: 1, borderColor: colors.line },
-  top: { borderWidth: 1.5, borderColor: colors.white, padding: 14, gap: 2 },
+  barBlock: { flex: 1, height: 16 },
+  barOn: { backgroundColor: colors.black },
+  barOff: { borderWidth: 1.5, borderColor: colors.black },
+  top: { backgroundColor: colors.black, padding: 14, gap: 2 },
   topKicker: { color: colors.neon, fontFamily: fonts.bold, fontSize: 13 },
-  topName: { color: colors.white, fontFamily: fonts.extraBold, fontSize: 20 },
-  body: { color: colors.muted, fontFamily: fonts.regular, fontSize: 16 },
-  switch: { flexDirection: "row", borderWidth: 1.5, borderColor: colors.white },
+  topName: { color: colors.white, fontFamily: fonts.extraBold, fontSize: 22 },
+  body: { color: colors.black, fontFamily: fonts.regular, fontSize: 16 },
+  switch: { flexDirection: "row", borderWidth: 2, borderColor: colors.black },
   switchItem: { flex: 1, minHeight: TOUCH, alignItems: "center", justifyContent: "center" },
-  switchActive: { backgroundColor: colors.neon },
-  switchText: { color: colors.white, fontFamily: fonts.bold, fontSize: 16 },
-  switchTextActive: { color: colors.black },
+  switchActive: { backgroundColor: colors.black },
+  switchText: { color: colors.black, fontFamily: fonts.bold, fontSize: 16 },
+  switchTextActive: { color: colors.neon },
   input: {
     minHeight: TOUCH + 8,
-    borderWidth: 1.5,
-    borderColor: colors.white,
+    borderWidth: 2,
+    borderColor: colors.black,
     paddingHorizontal: 14,
-    color: colors.white,
+    color: colors.black,
     fontFamily: fonts.medium,
     fontSize: 17,
   },
   message: {
-    color: colors.black,
-    backgroundColor: colors.neon,
+    color: colors.neon,
+    backgroundColor: colors.black,
     padding: 12,
     fontFamily: fonts.bold,
     fontSize: 16,
+    marginHorizontal: 20,
   },
+  link: { minHeight: TOUCH, justifyContent: "center", alignSelf: "flex-start" },
+  linkText: { color: colors.black, fontFamily: fonts.bold, fontSize: 16, textDecorationLine: "underline" },
 });

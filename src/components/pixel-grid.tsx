@@ -1,4 +1,4 @@
-import { StyleSheet, View } from "react-native";
+import { View } from "react-native";
 
 import { colors } from "@/constants/theme";
 
@@ -8,31 +8,35 @@ type Props = {
   /** Size of one block in points. */
   size?: number;
   columns?: number;
+  /** "neon": drawn on neon (black blocks). "dark": drawn on black (neon blocks). */
+  tone?: "neon" | "dark";
 };
 
-/** One block per dock: filled neon = bike, white outline = free place. */
-export function PixelGrid({ bikes, capacity, size = 16, columns = 12 }: Props) {
+/** One block per dock: filled = bike, outline = free place. */
+export function PixelGrid({ bikes, capacity, size = 16, columns = 12, tone = "neon" }: Props) {
   const gap = Math.max(2, Math.round(size / 4));
+  const ink = tone === "neon" ? colors.black : colors.neon;
+  const outline = tone === "neon" ? colors.black : colors.white;
   return (
     <View
-      style={[styles.grid, { gap, width: columns * size + (columns - 1) * gap }]}
+      style={{
+        flexDirection: "row",
+        flexWrap: "wrap",
+        gap,
+        width: columns * size + (columns - 1) * gap,
+      }}
       accessibilityLabel={`${bikes} fietsen, ${capacity - bikes} vrije plaatsen`}
     >
       {Array.from({ length: capacity }, (_, i) => (
         <View
           key={i}
-          style={[
-            { width: size, height: size },
-            i < bikes ? styles.bike : styles.slot,
-          ]}
+          style={
+            i < bikes
+              ? { width: size, height: size, backgroundColor: ink }
+              : { width: size, height: size, borderWidth: 1.5, borderColor: outline }
+          }
         />
       ))}
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  grid: { flexDirection: "row", flexWrap: "wrap" },
-  bike: { backgroundColor: colors.neon },
-  slot: { borderWidth: 1.5, borderColor: colors.white },
-});

@@ -5,6 +5,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { Button } from "@/components/button";
 import { ModeToggle } from "@/components/mode-toggle";
+import { PhotoBand } from "@/components/photo-band";
 import { PixelGrid } from "@/components/pixel-grid";
 import { ScreenTitle } from "@/components/screen-title";
 import { StatusBanner } from "@/components/status-banner";
@@ -23,15 +24,30 @@ export default function FavouritesScreen() {
   const { coords, isReal } = useUserLocation();
 
   const list = useMemo(
-    () => stations.filter((s) => favourites.has(s.id)).sort((a, b) => a.name.localeCompare(b.name)),
+    () =>
+      stations
+        .filter((s) => favourites.has(s.id))
+        .sort((a, b) => a.name.localeCompare(b.name)),
     [stations, favourites],
   );
 
   const header = (
-    <View style={styles.header}>
-      <ScreenTitle kicker="Je vaste stations" title="Favo" highlight="rieten" />
-      {list.length ? <ModeToggle /> : null}
-      <StatusBanner />
+    <View>
+      <View style={styles.pad}>
+        <ScreenTitle
+          kicker="Je vaste stations"
+          right={list.length ? `${list.length}` : undefined}
+          title="Favo"
+          highlight="rieten"
+        />
+      </View>
+      <View style={styles.band}>
+        <PhotoBand photo="kathedraal" height={150} seed={5} focusY={35} />
+      </View>
+      <View style={[styles.pad, styles.controls]}>
+        {list.length ? <ModeToggle /> : null}
+        <StatusBanner />
+      </View>
     </View>
   );
 
@@ -45,36 +61,37 @@ export default function FavouritesScreen() {
         renderItem={({ item, index }) => {
           const count = countFor(item, mode);
           const label = !item.isOpen ? "GESLOTEN" : emptyLabel(item);
+          const none = count === 0 || !item.isOpen;
           return (
-            <Link href={{ pathname: "/station/[id]", params: { id: item.id } }} asChild>
-              <Pressable style={({ pressed }) => [styles.card, pressed && styles.pressed]}>
-                <View style={styles.cardHead}>
-                  <Text style={styles.index}>{String(index + 1).padStart(2, "0")}</Text>
-                  <View style={styles.cardText}>
-                    <Text style={styles.name} numberOfLines={2}>
-                      {item.name}
-                    </Text>
+            <View style={styles.pad}>
+              <Link href={{ pathname: "/station/[id]", params: { id: item.id } }} asChild>
+                <Pressable style={({ pressed }) => [styles.item, pressed && styles.pressed]}>
+                  <View style={styles.itemHead}>
+                    <Text style={styles.index}>{String(index + 1).padStart(2, "0")}</Text>
                     <Text style={styles.meta}>
                       N° {item.number}
                       {isReal ? ` · ${formatDistance(distance(coords, item))}` : ""}
-                      {label ? ` · ${label}` : ""}
                     </Text>
                   </View>
-                  <View style={styles.count}>
-                    <Text style={[styles.big, count > 0 && item.isOpen && styles.bigActive]}>
-                      {count}
-                    </Text>
-                    <Text style={styles.unit}>{unitFor(count, mode)}</Text>
+                  <Text style={styles.name} numberOfLines={2}>
+                    {item.name}
+                  </Text>
+                  <View style={styles.itemFoot}>
+                    <PixelGrid bikes={item.freeBikes} capacity={item.capacity} size={10} columns={12} />
+                    <View style={[styles.badge, none ? styles.badgeEmpty : styles.badgeFull]}>
+                      <Text style={[styles.big, !none && styles.onBlack]}>{label ?? count}</Text>
+                      {label ? null : (
+                        <Text style={[styles.unit, styles.onBlack]}>{unitFor(count, mode)}</Text>
+                      )}
+                    </View>
                   </View>
-                </View>
-                <PixelGrid bikes={item.freeBikes} capacity={item.capacity} size={12} columns={18} />
-              </Pressable>
-            </Link>
+                </Pressable>
+              </Link>
+            </View>
           );
         }}
         ListEmptyComponent={
-          <View style={styles.empty}>
-            <PixelGrid bikes={0} capacity={12} size={20} columns={6} />
+          <View style={[styles.pad, styles.empty]}>
             <Text style={styles.title}>
               {canSave ? "Nog geen favorieten." : "Log in om favorieten te bewaren."}
             </Text>
@@ -90,21 +107,31 @@ export default function FavouritesScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.black },
-  content: { paddingHorizontal: 24, paddingBottom: 48, gap: 12 },
-  header: { paddingTop: 16, gap: 16, marginBottom: 8 },
-  card: { borderWidth: 1.5, borderColor: colors.white, padding: 16, gap: 14 },
-  pressed: { opacity: 0.6 },
-  cardHead: { flexDirection: "row", gap: 12 },
-  index: { color: colors.neon, fontFamily: fonts.bold, fontSize: 16, width: 24 },
-  cardText: { flex: 1 },
-  name: { color: colors.white, fontFamily: fonts.extraBold, fontSize: 22, letterSpacing: -0.5 },
-  meta: { color: colors.muted, fontFamily: fonts.medium, fontSize: 13, marginTop: 2 },
-  count: { alignItems: "flex-end" },
-  big: { color: colors.white, fontFamily: fonts.extraBold, fontSize: 40, lineHeight: 42 },
-  bigActive: { color: colors.neon },
-  unit: { color: colors.white, fontFamily: fonts.medium, fontSize: 13 },
-  empty: { marginTop: 32, gap: 16, alignItems: "flex-start" },
-  title: { color: colors.white, fontFamily: fonts.extraBold, fontSize: 24 },
-  body: { color: colors.white, fontFamily: fonts.regular, fontSize: 16, lineHeight: 22 },
+  container: { flex: 1, backgroundColor: colors.neon },
+  content: { paddingBottom: 48 },
+  pad: { paddingHorizontal: 20 },
+  band: { marginTop: 16 },
+  controls: { gap: 12, paddingVertical: 12 },
+  item: { borderTopWidth: 2, borderTopColor: colors.black, paddingVertical: 16, gap: 8 },
+  pressed: { opacity: 0.5 },
+  itemHead: { flexDirection: "row", justifyContent: "space-between" },
+  index: { color: colors.black, fontFamily: fonts.extraBold, fontSize: 16 },
+  meta: { color: colors.black, fontFamily: fonts.bold, fontSize: 13 },
+  name: {
+    color: colors.black,
+    fontFamily: fonts.extraBold,
+    fontSize: 34,
+    lineHeight: 35,
+    letterSpacing: -1.2,
+  },
+  itemFoot: { flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between", gap: 12 },
+  badge: { minWidth: 76, paddingHorizontal: 10, paddingVertical: 6, alignItems: "center" },
+  badgeFull: { backgroundColor: colors.black },
+  badgeEmpty: { borderWidth: 2, borderColor: colors.black },
+  big: { color: colors.black, fontFamily: fonts.extraBold, fontSize: 28, lineHeight: 30 },
+  unit: { color: colors.black, fontFamily: fonts.medium, fontSize: 12 },
+  onBlack: { color: colors.neon },
+  empty: { marginTop: 8, gap: 16, alignItems: "flex-start" },
+  title: { color: colors.black, fontFamily: fonts.extraBold, fontSize: 28, letterSpacing: -0.8 },
+  body: { color: colors.black, fontFamily: fonts.regular, fontSize: 16, lineHeight: 22 },
 });

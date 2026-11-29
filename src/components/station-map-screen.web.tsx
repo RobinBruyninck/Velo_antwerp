@@ -23,11 +23,11 @@ export default function StationMapScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.black,
+    backgroundColor: colors.neon,
     padding: 24,
     paddingTop: 48,
     gap: 24,
     alignItems: "flex-start",
   },
-  body: { color: colors.white, fontFamily: fonts.regular, fontSize: 16, maxWidth: 420 },
+  body: { color: colors.black, fontFamily: fonts.regular, fontSize: 16, maxWidth: 420 },
 });

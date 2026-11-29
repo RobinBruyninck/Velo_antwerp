@@ -9,6 +9,7 @@ import type { Mode } from "@/providers/mode-provider";
 
 type Props = { station: Station; index: number; mode: Mode; distance?: number };
 
+/** Numbered item on neon, like "01 Millenium Cosmo" in the moodboard. */
 export function StationRow({ station, index, mode, distance }: Props) {
   const count = countFor(station, mode);
   const none = count === 0 || !station.isOpen;
@@ -25,7 +26,7 @@ export function StationRow({ station, index, mode, distance }: Props) {
       <Pressable style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
         <Text style={styles.index}>{String(index + 1).padStart(2, "0")}</Text>
         <View style={styles.text}>
-          <Text style={[styles.name, none && styles.dim]} numberOfLines={1}>
+          <Text style={[styles.name, none && styles.dim]} numberOfLines={2}>
             {station.name}
           </Text>
           <Text style={styles.meta} numberOfLines={1}>
@@ -33,8 +34,8 @@ export function StationRow({ station, index, mode, distance }: Props) {
           </Text>
         </View>
         <View style={[styles.badge, none ? styles.badgeEmpty : styles.badgeFull]}>
-          <Text style={[styles.count, !none && styles.countOnNeon]}>{count}</Text>
-          <Text style={[styles.unit, !none && styles.countOnNeon]}>{unitFor(count, mode)}</Text>
+          <Text style={[styles.count, !none && styles.onBlack]}>{count}</Text>
+          <Text style={[styles.unit, !none && styles.onBlack]}>{unitFor(count, mode)}</Text>
         </View>
       </Pressable>
     </Link>
@@ -45,27 +46,22 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: "row",
     alignItems: "center",
-    minHeight: 72,
-    paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.line,
+    minHeight: 80,
+    paddingVertical: 14,
+    borderTopWidth: 2,
+    borderTopColor: colors.black,
     gap: 12,
   },
-  pressed: { opacity: 0.6 },
-  index: { color: colors.neon, fontFamily: fonts.bold, fontSize: 16, width: 28 },
+  pressed: { opacity: 0.5 },
+  index: { color: colors.black, fontFamily: fonts.extraBold, fontSize: 16, width: 28 },
   text: { flex: 1 },
-  name: { color: colors.white, fontFamily: fonts.bold, fontSize: 18, letterSpacing: -0.3 },
+  name: { color: colors.black, fontFamily: fonts.extraBold, fontSize: 22, lineHeight: 24, letterSpacing: -0.6 },
   dim: { color: colors.muted },
-  meta: { color: colors.muted, fontFamily: fonts.medium, fontSize: 13, marginTop: 2 },
-  badge: {
-    minWidth: 64,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    alignItems: "center",
-  },
-  badgeFull: { backgroundColor: colors.neon },
-  badgeEmpty: { borderWidth: 1.5, borderColor: colors.white },
-  count: { color: colors.white, fontFamily: fonts.extraBold, fontSize: 24, lineHeight: 26 },
-  unit: { color: colors.white, fontFamily: fonts.medium, fontSize: 12 },
-  countOnNeon: { color: colors.black },
+  meta: { color: colors.muted, fontFamily: fonts.medium, fontSize: 13, marginTop: 4 },
+  badge: { minWidth: 68, paddingHorizontal: 8, paddingVertical: 6, alignItems: "center" },
+  badgeFull: { backgroundColor: colors.black },
+  badgeEmpty: { borderWidth: 2, borderColor: colors.black },
+  count: { color: colors.black, fontFamily: fonts.extraBold, fontSize: 26, lineHeight: 28 },
+  unit: { color: colors.black, fontFamily: fonts.medium, fontSize: 12 },
+  onBlack: { color: colors.neon },
 });

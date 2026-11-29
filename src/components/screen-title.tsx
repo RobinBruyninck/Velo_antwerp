@@ -2,17 +2,20 @@ import { StyleSheet, Text, View } from "react-native";
 
 import { colors, fonts } from "@/constants/theme";
 
-type Props = { kicker?: string; title: string; highlight?: string };
+type Props = { kicker?: string; title: string; highlight?: string; right?: string };
 
-/** Big bold title; the highlighted word sits on a neon block. */
-export function ScreenTitle({ kicker, title, highlight }: Props) {
+/** Huge black title on neon; the highlighted word sits on a black block. */
+export function ScreenTitle({ kicker, title, highlight, right }: Props) {
   return (
     <View>
-      {kicker ? <Text style={styles.kicker}>{kicker}</Text> : null}
+      <View style={styles.top}>
+        {kicker ? <Text style={styles.kicker}>{kicker}</Text> : <View />}
+        {right ? <Text style={styles.right}>{right}</Text> : null}
+      </View>
       <Text style={styles.title}>{title}</Text>
       {highlight ? (
         <View style={styles.block}>
-          <Text style={[styles.title, styles.onNeon]}>{highlight}</Text>
+          <Text style={[styles.title, styles.onBlack]}>{highlight}</Text>
         </View>
       ) : null}
     </View>
@@ -20,21 +23,23 @@ export function ScreenTitle({ kicker, title, highlight }: Props) {
 }
 
 const styles = StyleSheet.create({
+  top: { flexDirection: "row", justifyContent: "space-between", marginBottom: 6 },
   kicker: {
-    color: colors.muted,
+    color: colors.black,
     fontFamily: fonts.bold,
     fontSize: 13,
-    letterSpacing: 1,
+    letterSpacing: 0.5,
     textTransform: "uppercase",
-    marginBottom: 4,
+    maxWidth: "70%",
   },
+  right: { color: colors.black, fontFamily: fonts.bold, fontSize: 13, letterSpacing: 0.5 },
   title: {
-    color: colors.white,
+    color: colors.black,
     fontFamily: fonts.extraBold,
-    fontSize: 44,
-    lineHeight: 46,
-    letterSpacing: -1.5,
+    fontSize: 52,
+    lineHeight: 54,
+    letterSpacing: -2,
   },
-  block: { alignSelf: "flex-start", backgroundColor: colors.neon, paddingHorizontal: 6 },
-  onNeon: { color: colors.black },
+  block: { alignSelf: "flex-start", backgroundColor: colors.black, paddingHorizontal: 8 },
+  onBlack: { color: colors.neon },
 });

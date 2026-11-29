@@ -8,7 +8,8 @@ const OPTIONS: { value: Mode; label: string }[] = [
   { value: "slot", label: "Plaats" },
 ];
 
-export function ModeToggle() {
+/** Bike / place switch, drawn on neon: active option is a black block. */
+export function ModeToggle({ onChange }: { onChange?: (m: Mode) => void }) {
   const { mode, setMode } = useMode();
   return (
     <View style={styles.wrap} accessibilityRole="tablist">
@@ -17,7 +18,10 @@ export function ModeToggle() {
         return (
           <Pressable
             key={o.value}
-            onPress={() => setMode(o.value)}
+            onPress={() => {
+              setMode(o.value);
+              onChange?.(o.value);
+            }}
             style={[styles.option, active && styles.active]}
             accessibilityRole="tab"
             accessibilityState={{ selected: active }}
@@ -33,12 +37,12 @@ export function ModeToggle() {
 const styles = StyleSheet.create({
   wrap: {
     flexDirection: "row",
-    borderWidth: 1.5,
-    borderColor: colors.white,
-    backgroundColor: colors.black,
+    borderWidth: 2,
+    borderColor: colors.black,
+    backgroundColor: colors.neon,
   },
   option: { flex: 1, minHeight: TOUCH, alignItems: "center", justifyContent: "center" },
-  active: { backgroundColor: colors.neon },
-  label: { color: colors.white, fontFamily: fonts.bold, fontSize: 16 },
-  activeLabel: { color: colors.black },
+  active: { backgroundColor: colors.black },
+  label: { color: colors.black, fontFamily: fonts.bold, fontSize: 16 },
+  activeLabel: { color: colors.neon },
 });

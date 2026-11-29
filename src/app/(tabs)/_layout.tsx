@@ -17,14 +17,16 @@ export default function TabsLayout() {
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: colors.neon,
+        tabBarActiveTintColor: colors.black,
         tabBarInactiveTintColor: colors.muted,
+        tabBarActiveBackgroundColor: colors.neon,
         tabBarStyle: {
-          backgroundColor: colors.black,
-          borderTopColor: colors.line,
+          backgroundColor: colors.neon,
+          borderTopColor: colors.black,
+          borderTopWidth: 2,
         },
         tabBarLabelStyle: { fontFamily: fonts.bold, fontSize: 12 },
-        sceneStyle: { backgroundColor: colors.black },
+        sceneStyle: { backgroundColor: colors.neon },
       }}
     >
       <Tabs.Screen name="index" options={{ title: "Kaart", tabBarIcon: icon("map") }} />
