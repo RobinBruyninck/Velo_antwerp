@@ -1,0 +1,38 @@
+import { useImperativeHandle, type Ref } from "react";
+import { StyleSheet, Text, View } from "react-native";
+
+import { colors, type } from "@/constants/theme";
+import type { Station } from "@/lib/citybikes";
+import type { Coords } from "@/lib/geo";
+import type { Mode } from "@/providers/mode-provider";
+
+export type StationMapHandle = {
+  focus: (target: Coords, zoomedIn?: boolean) => void;
+};
+
+type Props = {
+  ref?: Ref<StationMapHandle>;
+  stations: Station[];
+  mode: Mode;
+  selectedId: string | null;
+  onSelect: (station: Station) => void;
+  onPressMap: () => void;
+  user: Coords | null;
+  bottomInset: number;
+  topInset: number;
+};
+
+/** Web fallback: react-native-maps has no web support. The sheet and list still work. */
+export function StationMap({ ref, topInset }: Props) {
+  useImperativeHandle(ref, () => ({ focus: () => {} }));
+  return (
+    <View style={[styles.wrap, { paddingTop: topInset + 24 }]}>
+      <Text style={styles.text}>De kaart werkt in de app op je iPhone.</Text>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  wrap: { ...StyleSheet.absoluteFill, backgroundColor: colors.fill, alignItems: "center" },
+  text: { ...type.body, color: colors.text2 },
+});

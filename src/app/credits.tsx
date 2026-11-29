@@ -1,11 +1,11 @@
-import { router } from "expo-router";
+import { Image } from "expo-image";
 import { SymbolView } from "expo-symbols";
 import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import { PhotoBand, PHOTOS } from "@/components/photo-band";
-import { ScreenTitle } from "@/components/screen-title";
-import { colors, fonts, TOUCH } from "@/constants/theme";
+import { PHOTOS } from "@/components/photo-band";
+import { ScreenHeader } from "@/components/screen-header";
+import { colors, radius, TOUCH, type } from "@/constants/theme";
 
 type Credit = {
   photo: keyof typeof PHOTOS;
@@ -61,105 +61,94 @@ const CREDITS: Credit[] = [
   },
 ];
 
-function LinkRow({ label, url }: { label: string; url: string }) {
+function Row({
+  title,
+  detail,
+  url,
+  photo,
+}: {
+  title: string;
+  detail?: string;
+  url: string;
+  photo?: keyof typeof PHOTOS;
+}) {
   return (
     <Pressable
       onPress={() => Linking.openURL(url)}
-      style={styles.link}
+      style={({ pressed }) => [styles.row, pressed && styles.pressed]}
       accessibilityRole="link"
+      accessibilityHint="Opent in de browser"
     >
-      <Text style={styles.linkText}>{label}</Text>
-      <SymbolView name="arrow.up.right" tintColor={colors.black} size={14} />
+      {photo ? <Image source={PHOTOS[photo]} style={styles.thumb} contentFit="cover" /> : null}
+      <View style={styles.rowText}>
+        <Text style={styles.rowTitle}>{title}</Text>
+        {detail ? <Text style={styles.rowDetail}>{detail}</Text> : null}
+      </View>
+      <SymbolView name="arrow.up.right" tintColor={colors.text3} size={14} weight="semibold" />
     </Pressable>
+  );
+}
+
+function Section({ title, note, children }: { title: string; note?: string; children: React.ReactNode }) {
+  return (
+    <View style={styles.section}>
+      <Text style={styles.sectionTitle} accessibilityRole="header">
+        {title}
+      </Text>
+      {note ? <Text style={styles.note}>{note}</Text> : null}
+      <View style={styles.list}>{children}</View>
+    </View>
   );
 }
 
 export default function CreditsScreen() {
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>
-      <Pressable
-        onPress={() => router.back()}
-        style={styles.back}
-        accessibilityRole="button"
-        accessibilityLabel="Terug"
-      >
-        <SymbolView name="chevron.left" tintColor={colors.black} size={22} />
-        <Text style={styles.backText}>Terug</Text>
-      </Pressable>
       <ScrollView contentContainerStyle={styles.content}>
-        <View style={styles.pad}>
-          <ScreenTitle kicker="Bronnen" title="Cre" highlight="dits" />
-        </View>
+        <ScreenHeader title="Credits" subtitle="Data, foto's en letter" />
 
-        <View style={styles.section}>
-          <Text style={styles.label}>01 · Data</Text>
-          <Text style={styles.body}>
-            Live stand van Velo Antwerpen via citybik.es. Ververst hoogstens één keer per minuut.
-          </Text>
-          <LinkRow label="api.citybik.es" url="https://api.citybik.es/v2/networks/velo-antwerpen" />
-        </View>
+        <Section title="Data" note="Live stand van Velo Antwerpen. Ververst hoogstens één keer per minuut.">
+          <Row title="citybik.es" detail="api.citybik.es/v2/networks/velo-antwerpen" url="https://api.citybik.es/v2/networks/velo-antwerpen" />
+        </Section>
 
-        <View style={styles.section}>
-          <Text style={styles.label}>02 · Foto&apos;s</Text>
-          <Text style={styles.body}>
-            Alle foto&apos;s komen van Wikimedia Commons. Wij maakten ze zwart-wit en sneden ze bij.
-          </Text>
-        </View>
+        <Section title="Foto's" note="Van Wikimedia Commons, door ons zwart-wit gemaakt en bijgesneden.">
+          {CREDITS.map((c) => (
+            <Row key={c.photo} title={c.title} detail={`${c.author} · ${c.license}`} url={c.url} photo={c.photo} />
+          ))}
+        </Section>
 
-        {CREDITS.map((c, i) => (
-          <View key={c.photo} style={styles.credit}>
-            <PhotoBand photo={c.photo} height={110} seed={i + 11} />
-            <View style={styles.pad}>
-              <Text style={styles.creditIndex}>{String(i + 1).padStart(2, "0")}</Text>
-              <Text style={styles.creditTitle}>{c.title}</Text>
-              <Text style={styles.body}>
-                {c.author} · {c.license}
-              </Text>
-              <LinkRow label="Origineel op Wikimedia" url={c.url} />
-            </View>
-          </View>
-        ))}
+        <Section title="Licenties">
+          <Row title="CC BY 4.0" url="https://creativecommons.org/licenses/by/4.0/" />
+          <Row title="CC BY-SA 4.0" url="https://creativecommons.org/licenses/by-sa/4.0/" />
+        </Section>
 
-        <View style={styles.section}>
-          <Text style={styles.label}>03 · Licenties en letter</Text>
-          <LinkRow label="CC BY 4.0" url="https://creativecommons.org/licenses/by/4.0/" />
-          <LinkRow label="CC BY-SA 4.0" url="https://creativecommons.org/licenses/by-sa/4.0/" />
-          <Text style={styles.body}>Letter: Inter Tight, SIL Open Font License.</Text>
-          <Text style={styles.body}>Kaart: Apple Maps.</Text>
-        </View>
+        <Text style={styles.footer}>Letter: Inter Tight, SIL Open Font License. Kaart: Apple Maps.</Text>
       </ScrollView>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.neon },
-  back: {
-    minHeight: TOUCH,
+  container: { flex: 1, backgroundColor: colors.white },
+  content: { paddingBottom: 48, gap: 24 },
+  section: { gap: 6 },
+  sectionTitle: { ...type.headline, color: colors.black, paddingHorizontal: 16 },
+  note: { ...type.body, color: colors.text2, paddingHorizontal: 16 },
+  list: { marginTop: 4, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
+  row: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 4,
-    alignSelf: "flex-start",
-    paddingHorizontal: 12,
+    gap: 12,
+    minHeight: TOUCH + 16,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.line,
   },
-  backText: { color: colors.black, fontFamily: fonts.bold, fontSize: 16 },
-  content: { paddingBottom: 48, gap: 24 },
-  pad: { paddingHorizontal: 20 },
-  section: { paddingHorizontal: 20, gap: 8 },
-  label: {
-    color: colors.black,
-    fontFamily: fonts.bold,
-    fontSize: 13,
-    letterSpacing: 0.5,
-    textTransform: "uppercase",
-    borderTopWidth: 2,
-    borderTopColor: colors.black,
-    paddingTop: 10,
-  },
-  body: { color: colors.black, fontFamily: fonts.regular, fontSize: 16, lineHeight: 22 },
-  link: { minHeight: TOUCH, flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "flex-start" },
-  linkText: { color: colors.black, fontFamily: fonts.bold, fontSize: 16, textDecorationLine: "underline" },
-  credit: { gap: 10 },
-  creditIndex: { color: colors.black, fontFamily: fonts.extraBold, fontSize: 14 },
-  creditTitle: { color: colors.black, fontFamily: fonts.extraBold, fontSize: 26, letterSpacing: -0.8 },
+  pressed: { backgroundColor: colors.fill },
+  thumb: { width: 52, height: 52, borderRadius: radius.s, backgroundColor: colors.fill },
+  rowText: { flex: 1, gap: 2 },
+  rowTitle: { ...type.bodyStrong, color: colors.black },
+  rowDetail: { ...type.caption, color: colors.text2 },
+  footer: { ...type.caption, color: colors.text2, paddingHorizontal: 16 },
 });

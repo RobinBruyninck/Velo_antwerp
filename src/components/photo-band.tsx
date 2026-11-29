@@ -1,5 +1,5 @@
 import { Image } from "expo-image";
-import { View } from "react-native";
+import { View, type ViewStyle } from "react-native";
 
 import { PixelEdge } from "@/components/pixel-edge";
 import { colors } from "@/constants/theme";
@@ -15,28 +15,40 @@ export const PHOTOS = {
 
 type Props = {
   photo: keyof typeof PHOTOS;
-  height?: number;
-  seed?: number;
-  /** Background around the band; the pixel edges take this colour. */
+  height: number;
+  /** Colour of the page behind the photo; the pixel edge takes this colour. */
   edge?: string;
-  /** Focus point of the crop, 0-100 %. */
+  /** Which sides break up into pixel blocks. */
+  sides?: ("top" | "bottom")[];
+  seed?: number;
   focusY?: number;
+  style?: ViewStyle;
 };
 
-/** Black-and-white Antwerp photo that breaks up into pixel blocks at top and bottom. */
-export function PhotoBand({ photo, height = 200, seed = 1, edge = colors.neon, focusY = 50 }: Props) {
+/** Black-and-white Antwerp photo that dissolves into pixel blocks. */
+export function PhotoBand({
+  photo,
+  height,
+  edge = colors.white,
+  sides = ["bottom"],
+  seed = 1,
+  focusY = 50,
+  style,
+}: Props) {
   return (
-    <View style={{ height, backgroundColor: colors.black, overflow: "hidden" }}>
+    <View style={[{ height, backgroundColor: colors.black, overflow: "hidden" }, style]}>
       <Image
         source={PHOTOS[photo]}
         style={{ width: "100%", height: "100%" }}
         contentFit="cover"
         contentPosition={{ top: `${focusY}%`, left: "50%" }}
-        transition={200}
+        transition={250}
         accessible={false}
       />
-      <PixelEdge color={edge} side="top" seed={seed} rows={2} />
-      <PixelEdge color={edge} side="bottom" seed={seed + 7} rows={3} />
+      {sides.includes("top") ? <PixelEdge color={edge} side="top" seed={seed} rows={2} /> : null}
+      {sides.includes("bottom") ? (
+        <PixelEdge color={edge} side="bottom" seed={seed + 7} rows={3} />
+      ) : null}
     </View>
   );
 }

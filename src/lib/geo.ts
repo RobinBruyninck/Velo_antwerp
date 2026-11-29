@@ -20,6 +20,11 @@ export function formatDistance(metres: number): string {
   return `${(metres / 1000).toFixed(1).replace(".", ",")} km`;
 }
 
+/** Walking time at about 4.8 km/h, rounded up, at least 1 minute. */
+export function walkMinutes(metres: number): number {
+  return Math.max(1, Math.ceil(metres / 80));
+}
+
 export function formatTime(date: Date | null): string {
   if (!date) return "";
   return date.toLocaleTimeString("nl-BE", { hour: "2-digit", minute: "2-digit" });

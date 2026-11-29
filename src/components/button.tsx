@@ -1,43 +1,68 @@
-import { ActivityIndicator, Pressable, StyleSheet, Text, type ViewStyle } from "react-native";
+import { SymbolView, type SFSymbol } from "expo-symbols";
+import { ActivityIndicator, Pressable, StyleSheet, Text, View, type ViewStyle } from "react-native";
 
-import { colors, fonts, TOUCH } from "@/constants/theme";
+import { colors, radius, TOUCH, type } from "@/constants/theme";
 
-type Variant = "black" | "outline" | "white" | "neon";
+type Variant = "primary" | "secondary" | "outline";
 
 type Props = {
   label: string;
   onPress: () => void;
   variant?: Variant;
+  icon?: SFSymbol;
+  /** Small text on the right, e.g. "4 min". */
+  trailing?: string;
   loading?: boolean;
   disabled?: boolean;
   style?: ViewStyle;
 };
 
-const TEXT: Record<Variant, string> = {
-  black: colors.neon,
+const FG: Record<Variant, string> = {
+  primary: colors.white,
+  secondary: colors.black,
   outline: colors.black,
-  white: colors.black,
-  neon: colors.black,
 };
 
-/** Default is a black block with neon text, for use on neon screens. */
-export function Button({ label, onPress, variant = "black", loading, disabled, style }: Props) {
+/** Primary = black block, the one action that matters on a screen. */
+export function Button({
+  label,
+  onPress,
+  variant = "primary",
+  icon,
+  trailing,
+  loading,
+  disabled,
+  style,
+}: Props) {
+  const fg = FG[variant];
   return (
     <Pressable
       onPress={onPress}
       disabled={disabled || loading}
       accessibilityRole="button"
+      accessibilityState={{ disabled: disabled || loading, busy: loading }}
       style={({ pressed }) => [
         styles.base,
         styles[variant],
-        (pressed || disabled) && styles.pressed,
+        pressed && styles.pressed,
+        disabled && styles.disabled,
         style,
       ]}
     >
       {loading ? (
-        <ActivityIndicator color={TEXT[variant]} />
+        <ActivityIndicator color={fg} />
       ) : (
-        <Text style={[styles.label, { color: TEXT[variant] }]}>{label}</Text>
+        <View style={styles.row}>
+          {icon ? <SymbolView name={icon} tintColor={fg} size={18} weight="semibold" /> : null}
+          <Text style={[styles.label, { color: fg }]} numberOfLines={1}>
+            {label}
+          </Text>
+          {trailing ? (
+            <Text style={[styles.trailing, { color: fg }]} numberOfLines={1}>
+              {trailing}
+            </Text>
+          ) : null}
+        </View>
       )}
     </Pressable>
   );
@@ -45,15 +70,18 @@ export function Button({ label, onPress, variant = "black", loading, disabled, s
 
 const styles = StyleSheet.create({
   base: {
-    minHeight: TOUCH + 8,
-    paddingHorizontal: 20,
+    minHeight: TOUCH + 10,
+    paddingHorizontal: 18,
+    borderRadius: radius.m,
     alignItems: "center",
     justifyContent: "center",
   },
-  black: { backgroundColor: colors.black },
-  neon: { backgroundColor: colors.neon },
-  white: { backgroundColor: colors.white },
-  outline: { borderWidth: 2, borderColor: colors.black },
-  pressed: { opacity: 0.6 },
-  label: { fontFamily: fonts.bold, fontSize: 17 },
+  primary: { backgroundColor: colors.black },
+  secondary: { backgroundColor: colors.fill },
+  outline: { borderWidth: 1.5, borderColor: colors.black },
+  pressed: { transform: [{ scale: 0.98 }], opacity: 0.85 },
+  disabled: { opacity: 0.4 },
+  row: { flexDirection: "row", alignItems: "center", gap: 8 },
+  label: { ...type.bodyStrong, fontSize: 17 },
+  trailing: { ...type.body, opacity: 0.7 },
 });

@@ -1,4 +1,5 @@
 import { makeRedirectUri } from "expo-auth-session";
+import { StatusBar } from "expo-status-bar";
 import { useState } from "react";
 import {
   KeyboardAvoidingView,
@@ -8,20 +9,23 @@ import {
   StyleSheet,
   Text,
   TextInput,
+  useWindowDimensions,
   View,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Button } from "@/components/button";
 import { PhotoBand } from "@/components/photo-band";
-import { ScreenTitle } from "@/components/screen-title";
-import { colors, fonts, TOUCH } from "@/constants/theme";
+import { colors, radius, TOUCH, type } from "@/constants/theme";
+import { success, warning } from "@/lib/haptics";
 import { useAuth } from "@/providers/auth-provider";
 
 type FormMode = "login" | "signup";
 
 export default function LoginScreen() {
   const { configured, signIn, signUp, signInWithGoogle, continueAsGuest } = useAuth();
+  const insets = useSafeAreaInsets();
+  const { height } = useWindowDimensions();
   const [formMode, setFormMode] = useState<FormMode>("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -33,6 +37,7 @@ export default function LoginScreen() {
     setError(null);
     setInfo(null);
     if (!email.trim() || !password) {
+      warning();
       setError("Vul je e-mailadres en wachtwoord in.");
       return;
     }
@@ -43,6 +48,8 @@ export default function LoginScreen() {
         : await signUp(email.trim(), password);
     setBusy(null);
     setError(res.error);
+    if (res.error) warning();
+    else success();
     if (res.info) setInfo(res.info);
   }
 
@@ -53,162 +60,182 @@ export default function LoginScreen() {
     const res = await signInWithGoogle();
     setBusy(null);
     setError(res.error);
+    if (res.error) warning();
   }
 
+  const signup = formMode === "signup";
+
   return (
-    <SafeAreaView style={styles.container}>
+    <View style={styles.container}>
+      <StatusBar style="light" />
       <KeyboardAvoidingView
         style={styles.flex}
         behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-          <View style={styles.pad}>
-            <ScreenTitle
-              kicker="Antwerpen"
-              right="Velo"
-              title="Fiets of"
-              highlight="plaats"
-            />
-            <Text style={styles.lead}>In tien seconden zien waar een fiets staat of een plaats vrij is.</Text>
-          </View>
-          <PhotoBand photo="suikerrui" height={190} seed={4} focusY={45} />
-
-          <View style={[styles.pad, styles.form]}>
-          <View style={styles.switch}>
-            {(["login", "signup"] as const).map((m) => (
-              <Pressable
-                key={m}
-                onPress={() => {
-                  setFormMode(m);
-                  setError(null);
-                  setInfo(null);
-                }}
-                style={[styles.switchItem, formMode === m && styles.switchActive]}
-                accessibilityRole="tab"
-                accessibilityState={{ selected: formMode === m }}
-              >
-                <Text style={[styles.switchText, formMode === m && styles.switchTextActive]}>
-                  {m === "login" ? "Log in" : "Account maken"}
-                </Text>
-              </Pressable>
-            ))}
-          </View>
-
-          <View style={styles.field}>
-            <Text style={styles.label}>E-mail</Text>
-            <TextInput
-              value={email}
-              onChangeText={setEmail}
-              style={styles.input}
-              autoCapitalize="none"
-              autoComplete="email"
-              keyboardType="email-address"
-              textContentType="emailAddress"
-              placeholder="naam@voorbeeld.be"
-              placeholderTextColor={colors.muted}
-            />
-          </View>
-          <View style={styles.field}>
-            <Text style={styles.label}>Wachtwoord</Text>
-            <TextInput
-              value={password}
-              onChangeText={setPassword}
-              style={styles.input}
-              secureTextEntry
-              autoComplete={formMode === "login" ? "current-password" : "new-password"}
-              textContentType={formMode === "login" ? "password" : "newPassword"}
-              placeholder={formMode === "signup" ? "Minstens 6 tekens" : ""}
-              placeholderTextColor={colors.muted}
-              onSubmitEditing={submit}
-              returnKeyType="go"
-            />
-          </View>
-
-          {error ? <Text style={styles.error}>{error}</Text> : null}
-          {info ? <Text style={styles.info}>{info}</Text> : null}
-
-          <Button
-            label={formMode === "login" ? "Log in" : "Account maken"}
-            onPress={submit}
-            loading={busy === "form"}
-            disabled={busy !== null}
-          />
-
-          <View style={styles.or}>
-            <View style={styles.line} />
-            <Text style={styles.orText}>of</Text>
-            <View style={styles.line} />
-          </View>
-
-          <Button
-            label="Verder met Google"
-            variant="white"
-            onPress={google}
-            loading={busy === "google"}
-            disabled={busy !== null}
-          />
-
-          {__DEV__ ? (
-            <Text style={styles.devText} selectable>
-              Redirect voor Supabase: {makeRedirectUri()}
-            </Text>
-          ) : null}
-
-          {!configured ? (
-            <View style={styles.devNote}>
-              <Text style={styles.devText}>
-                Supabase is nog niet ingesteld. Login werkt pas met een .env.local.
-              </Text>
-              <Button label="Bekijk de app zonder account" variant="outline" onPress={continueAsGuest} />
+        <ScrollView
+          contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
+          keyboardShouldPersistTaps="handled"
+          bounces={false}
+        >
+          <View>
+            <PhotoBand photo="kathedraal" height={Math.round(height * 0.36)} focusY={30} seed={4} />
+            <View style={[styles.brand, { top: insets.top + 12 }]}>
+              <Text style={styles.brandText}>Velo</Text>
+              <View style={styles.brandTag}>
+                <Text style={styles.brandTagText}>Antwerpen</Text>
+              </View>
             </View>
-          ) : null}
+          </View>
+
+          <View style={styles.form}>
+            <View>
+              <Text style={styles.title} accessibilityRole="header">
+                {signup ? "Maak een account" : "Log in"}
+              </Text>
+              <Text style={styles.lead}>Zie meteen waar een fiets staat of een plaats vrij is.</Text>
+            </View>
+
+            <View style={styles.field}>
+              <Text style={styles.label}>E-mail</Text>
+              <TextInput
+                value={email}
+                onChangeText={setEmail}
+                style={styles.input}
+                autoCapitalize="none"
+                autoComplete="email"
+                keyboardType="email-address"
+                textContentType="emailAddress"
+                placeholder="naam@voorbeeld.be"
+                placeholderTextColor={colors.text3}
+                returnKeyType="next"
+              />
+            </View>
+            <View style={styles.field}>
+              <Text style={styles.label}>Wachtwoord</Text>
+              <TextInput
+                value={password}
+                onChangeText={setPassword}
+                style={styles.input}
+                secureTextEntry
+                autoComplete={signup ? "new-password" : "current-password"}
+                textContentType={signup ? "newPassword" : "password"}
+                placeholder={signup ? "Minstens 6 tekens" : ""}
+                placeholderTextColor={colors.text3}
+                onSubmitEditing={submit}
+                returnKeyType="go"
+              />
+            </View>
+
+            {error ? (
+              <Text style={styles.error} accessibilityRole="alert">
+                {error}
+              </Text>
+            ) : null}
+            {info ? <Text style={styles.info}>{info}</Text> : null}
+
+            <Button
+              label={signup ? "Account maken" : "Log in"}
+              onPress={submit}
+              loading={busy === "form"}
+              disabled={busy !== null}
+            />
+
+            <View style={styles.or}>
+              <View style={styles.line} />
+              <Text style={styles.orText}>of</Text>
+              <View style={styles.line} />
+            </View>
+
+            <Button
+              label="Doorgaan met Google"
+              variant="outline"
+              onPress={google}
+              loading={busy === "google"}
+              disabled={busy !== null}
+            />
+
+            <Pressable
+              onPress={() => {
+                setFormMode(signup ? "login" : "signup");
+                setError(null);
+                setInfo(null);
+              }}
+              style={styles.switch}
+              accessibilityRole="button"
+            >
+              <Text style={styles.switchText}>
+                {signup ? "Al een account? " : "Nog geen account? "}
+                <Text style={styles.switchStrong}>{signup ? "Log in" : "Maak er een"}</Text>
+              </Text>
+            </Pressable>
+
+            {!configured ? (
+              <View style={styles.devNote}>
+                <Text style={styles.devText}>
+                  Supabase is nog niet ingesteld. Login werkt pas met een .env.local.
+                </Text>
+                <Button
+                  label="Bekijk de app zonder account"
+                  variant="secondary"
+                  onPress={continueAsGuest}
+                />
+              </View>
+            ) : null}
+
+            {__DEV__ ? (
+              <Text style={styles.devText} selectable>
+                Redirect voor Supabase: {makeRedirectUri()}
+              </Text>
+            ) : null}
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
-    </SafeAreaView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.neon },
+  container: { flex: 1, backgroundColor: colors.white },
   flex: { flex: 1 },
-  content: { paddingVertical: 16, gap: 20 },
-  pad: { paddingHorizontal: 20, gap: 12 },
-  form: { gap: 16 },
-  lead: { color: colors.black, fontFamily: fonts.medium, fontSize: 17, lineHeight: 23 },
-  switch: { flexDirection: "row", borderWidth: 2, borderColor: colors.black },
-  switchItem: { flex: 1, minHeight: TOUCH, alignItems: "center", justifyContent: "center" },
-  switchActive: { backgroundColor: colors.black },
-  switchText: { color: colors.black, fontFamily: fonts.bold, fontSize: 16 },
-  switchTextActive: { color: colors.neon },
+  brand: { position: "absolute", left: 16, flexDirection: "row", alignItems: "center", gap: 8 },
+  brandText: { ...type.display, color: colors.white },
+  brandTag: { backgroundColor: colors.neon, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 3 },
+  brandTagText: { ...type.label, color: colors.black },
+  form: { paddingHorizontal: 16, gap: 16, marginTop: 4 },
+  title: { ...type.display, color: colors.black },
+  lead: { ...type.body, color: colors.text2, marginTop: 4 },
   field: { gap: 6 },
-  label: { color: colors.black, fontFamily: fonts.bold, fontSize: 14 },
+  label: { ...type.label, color: colors.black },
   input: {
-    minHeight: TOUCH + 8,
-    borderWidth: 2,
-    borderColor: colors.black,
+    ...type.body,
+    minHeight: TOUCH + 10,
     paddingHorizontal: 14,
+    borderRadius: radius.m,
+    backgroundColor: colors.fill,
     color: colors.black,
-    fontFamily: fonts.medium,
-    fontSize: 17,
   },
   error: {
+    ...type.bodyStrong,
     color: colors.white,
     backgroundColor: colors.black,
     padding: 12,
-    fontFamily: fonts.bold,
-    fontSize: 16,
+    borderRadius: radius.m,
+    overflow: "hidden",
   },
   info: {
-    color: colors.neon,
-    backgroundColor: colors.black,
+    ...type.bodyStrong,
+    color: colors.black,
+    backgroundColor: colors.neon,
     padding: 12,
-    fontFamily: fonts.bold,
-    fontSize: 16,
+    borderRadius: radius.m,
+    overflow: "hidden",
   },
   or: { flexDirection: "row", alignItems: "center", gap: 12 },
-  line: { flex: 1, height: 2, backgroundColor: colors.black },
-  orText: { color: colors.black, fontFamily: fonts.bold, fontSize: 14 },
-  devNote: { gap: 12, marginTop: 4, paddingTop: 16, borderTopWidth: 2, borderTopColor: colors.black },
-  devText: { color: colors.muted, fontFamily: fonts.regular, fontSize: 14 },
+  line: { flex: 1, height: StyleSheet.hairlineWidth, backgroundColor: colors.text3 },
+  orText: { ...type.caption, color: colors.text2 },
+  switch: { minHeight: TOUCH, alignItems: "center", justifyContent: "center" },
+  switchText: { ...type.body, color: colors.text2 },
+  switchStrong: { ...type.bodyStrong, color: colors.black, textDecorationLine: "underline" },
+  devNote: { gap: 12 },
+  devText: { ...type.caption, color: colors.text3 },
 });
