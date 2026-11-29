@@ -21,6 +21,6 @@ export function ScreenHeader({ title, subtitle }: Props) {
 
 const styles = StyleSheet.create({
   wrap: { paddingHorizontal: 16, paddingTop: 4, paddingBottom: 8, gap: 12 },
-  title: { ...type.display, color: colors.black },
+  title: { ...type.largeTitle, color: colors.black },
   subtitle: { ...type.body, color: colors.text2, marginTop: -8 },
 });

@@ -1,6 +1,6 @@
 import { StyleSheet, Text, View } from "react-native";
 
-import { colors, fonts, radius } from "@/constants/theme";
+import { colors, radius } from "@/constants/theme";
 import type { Level } from "@/lib/stations";
 
 type Props = { count: number; level: Level; closed?: boolean; size?: number };
@@ -38,7 +38,7 @@ const styles = StyleSheet.create({
   plenty: { backgroundColor: colors.black },
   few: { backgroundColor: colors.white, borderWidth: 2, borderColor: colors.black },
   none: { backgroundColor: colors.fill },
-  count: { fontFamily: fonts.extraBold, color: colors.black, letterSpacing: -0.5 },
+  count: { fontWeight: "700", color: colors.black, letterSpacing: -0.5 },
   onBlack: { color: colors.white },
   faded: { color: colors.text3 },
 });

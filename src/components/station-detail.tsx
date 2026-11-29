@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
-import { Linking, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import { BottomSheetScrollView } from "@gorhom/bottom-sheet";
 
 import { Button } from "@/components/button";
 import { CapacityBar } from "@/components/capacity-bar";
@@ -12,17 +13,9 @@ import { success, warning } from "@/lib/haptics";
 import { countFor, emptyLabel, nearestAlternative } from "@/lib/stations";
 import { useUserLocation } from "@/providers/location-provider";
 import { useMode } from "@/providers/mode-provider";
+import { useNav } from "@/providers/navigation-provider";
 import { useStations } from "@/providers/stations-provider";
 import { useUserData, type CheckinKind } from "@/providers/user-data-provider";
-
-function openRoute(station: Station) {
-  const { latitude, longitude } = station;
-  const url =
-    Platform.OS === "ios"
-      ? `maps://?daddr=${latitude},${longitude}&dirflg=w`
-      : `https://www.google.com/maps/dir/?api=1&destination=${latitude},${longitude}&travelmode=walking`;
-  Linking.openURL(url);
-}
 
 /** Draggable top of the sheet when a station is open: name, number, close and save. */
 export function StationDetailHeader({
@@ -79,6 +72,7 @@ export function StationDetailBody({
   const { coords, isReal } = useUserLocation();
   const { mode } = useMode();
   const { addCheckin, canSave } = useUserData();
+  const { preview } = useNav();
   const [busy, setBusy] = useState<CheckinKind | null>(null);
   const [message, setMessage] = useState<string | null>(null);
 
@@ -107,7 +101,7 @@ export function StationDetailBody({
   const bikesActive = mode === "bike";
 
   return (
-    <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
+    <BottomSheetScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
       <StatusBanner />
 
       <View style={styles.stats}>
@@ -153,10 +147,10 @@ export function StationDetailBody({
       ) : null}
 
       <Button
-        label="Route"
-        icon="figure.walk"
-        trailing={away !== null ? `${walkMinutes(away)} min · ${formatDistance(away)}` : undefined}
-        onPress={() => openRoute(station)}
+        label={bikesActive ? "Loop erheen" : "Fiets erheen"}
+        icon={bikesActive ? "figure.walk" : "bicycle"}
+        trailing={away !== null ? (bikesActive ? `${walkMinutes(away)} min · ${formatDistance(away)}` : formatDistance(away)) : undefined}
+        onPress={() => preview(station, bikesActive ? "walking" : "cycling")}
         variant={blocked ? "secondary" : "primary"}
       />
 
@@ -184,26 +178,26 @@ export function StationDetailBody({
           {message ?? (canSave ? "Telt mee in je voortgang." : "Log in om je ritten bij te houden.")}
         </Text>
       </View>
-    </ScrollView>
+    </BottomSheetScrollView>
   );
 }
 
 const styles = StyleSheet.create({
   header: { flexDirection: "row", alignItems: "flex-start", gap: 8, paddingTop: 4 },
   headerText: { flex: 1, gap: 2 },
-  number: { ...type.caption, color: colors.text2 },
-  name: { ...type.title, color: colors.black },
-  error: { ...type.caption, color: colors.black, marginTop: 4 },
+  number: { ...type.footnote, color: colors.text2 },
+  name: { ...type.title2, color: colors.black },
+  error: { ...type.footnote, color: colors.black, marginTop: 4 },
 
   body: { paddingHorizontal: 16, paddingBottom: 40, gap: 16 },
   stats: { flexDirection: "row", gap: 8 },
   stat: { flex: 1, borderRadius: radius.m, padding: 14, gap: 0 },
   statActive: { backgroundColor: colors.neon },
   statIdle: { backgroundColor: colors.fill },
-  statNumber: { ...type.display, fontSize: 44, lineHeight: 48, color: colors.black },
-  statLabel: { ...type.bodyStrong, color: colors.black },
+  statNumber: { ...type.figure, color: colors.black },
+  statLabel: { ...type.headline, color: colors.black },
   capacity: { gap: 8 },
-  caption: { ...type.caption, color: colors.text2 },
+  caption: { ...type.footnote, color: colors.text2 },
 
   alt: {
     flexDirection: "row",
@@ -215,11 +209,11 @@ const styles = StyleSheet.create({
   },
   altPressed: { opacity: 0.85 },
   altText: { flex: 1, gap: 2 },
-  altKicker: { ...type.caption, color: colors.white, opacity: 0.7 },
+  altKicker: { ...type.footnote, color: colors.white, opacity: 0.7 },
   altName: { ...type.headline, color: colors.white },
   altRight: { alignItems: "flex-end" },
-  altCount: { ...type.title, color: colors.white },
-  altMeta: { ...type.caption, color: colors.white, opacity: 0.7 },
+  altCount: { ...type.title2, color: colors.white },
+  altMeta: { ...type.footnote, color: colors.white, opacity: 0.7 },
 
   section: { gap: 8, marginTop: 4 },
   sectionLabel: { ...type.label, color: colors.text2, textTransform: "uppercase" },

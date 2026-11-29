@@ -105,10 +105,11 @@ export default function CreditsScreen() {
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>
       <ScrollView contentContainerStyle={styles.content}>
-        <ScreenHeader title="Credits" subtitle="Data, foto's en letter" />
+        <ScreenHeader title="Credits" subtitle="Data, routes, foto's en letter" />
 
         <Section title="Data" note="Live stand van Velo Antwerpen. Ververst hoogstens één keer per minuut.">
           <Row title="citybik.es" detail="api.citybik.es/v2/networks/velo-antwerpen" url="https://api.citybik.es/v2/networks/velo-antwerpen" />
+          <Row title="Mapbox Directions" detail="Routes te voet en met de fiets, © Mapbox © OpenStreetMap" url="https://www.mapbox.com/about/maps/" />
         </Section>
 
         <Section title="Foto's" note="Van Wikimedia Commons, door ons zwart-wit gemaakt en bijgesneden.">
@@ -122,7 +123,7 @@ export default function CreditsScreen() {
           <Row title="CC BY-SA 4.0" url="https://creativecommons.org/licenses/by-sa/4.0/" />
         </Section>
 
-        <Text style={styles.footer}>Letter: Inter Tight, SIL Open Font License. Kaart: Apple Maps.</Text>
+        <Text style={styles.footer}>Letter: SF Pro (systeemletter van iOS). Iconen: SF Symbols. Kaart: Apple Maps. Routes: Mapbox.</Text>
       </ScrollView>
     </SafeAreaView>
   );
@@ -148,7 +149,7 @@ const styles = StyleSheet.create({
   pressed: { backgroundColor: colors.fill },
   thumb: { width: 52, height: 52, borderRadius: radius.s, backgroundColor: colors.fill },
   rowText: { flex: 1, gap: 2 },
-  rowTitle: { ...type.bodyStrong, color: colors.black },
-  rowDetail: { ...type.caption, color: colors.text2 },
-  footer: { ...type.caption, color: colors.text2, paddingHorizontal: 16 },
+  rowTitle: { ...type.headline, color: colors.black },
+  rowDetail: { ...type.footnote, color: colors.text2 },
+  footer: { ...type.footnote, color: colors.text2, paddingHorizontal: 16 },
 });

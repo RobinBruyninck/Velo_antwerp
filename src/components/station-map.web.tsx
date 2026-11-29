@@ -8,6 +8,7 @@ import type { Mode } from "@/providers/mode-provider";
 
 export type StationMapHandle = {
   focus: (target: Coords, zoomedIn?: boolean) => void;
+  fitRoute: (coordinates: Coords[]) => void;
 };
 
 type Props = {
@@ -18,13 +19,15 @@ type Props = {
   onSelect: (station: Station) => void;
   onPressMap: () => void;
   user: Coords | null;
+  route: Coords[] | null;
+  follow: { user: Coords; heading: number | null } | null;
   bottomInset: number;
   topInset: number;
 };
 
 /** Web fallback: react-native-maps has no web support. The sheet and list still work. */
 export function StationMap({ ref, topInset }: Props) {
-  useImperativeHandle(ref, () => ({ focus: () => {} }));
+  useImperativeHandle(ref, () => ({ focus: () => {}, fitRoute: () => {} }));
   return (
     <View style={[styles.wrap, { paddingTop: topInset + 24 }]}>
       <Text style={styles.text}>De kaart werkt in de app op je iPhone.</Text>

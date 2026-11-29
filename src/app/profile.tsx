@@ -192,8 +192,8 @@ const styles = StyleSheet.create({
   pad: { paddingHorizontal: 16 },
   stats: { flexDirection: "row", paddingHorizontal: 16, gap: 32 },
   stat: { gap: 0 },
-  statNumber: { ...type.display, fontSize: 48, lineHeight: 52, color: colors.black },
-  statOf: { ...type.title, color: colors.text3 },
+  statNumber: { ...type.largeTitle, fontSize: 48, lineHeight: 52, color: colors.black },
+  statOf: { ...type.title1, color: colors.text3 },
   statLabel: { ...type.body, color: colors.text2 },
   progress: { flexDirection: "row", gap: 3 },
   block: { flex: 1, height: 14, borderRadius: 1.5 },
@@ -212,7 +212,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.fill,
     color: colors.black,
   },
-  message: { ...type.bodyStrong, color: colors.black },
+  message: { ...type.headline, color: colors.black },
   links: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
   linkRow: {
     minHeight: TOUCH + 12,
@@ -223,5 +223,5 @@ const styles = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: colors.line,
   },
-  linkText: { ...type.bodyStrong, color: colors.black },
+  linkText: { ...type.headline, color: colors.black },
 });

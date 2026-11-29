@@ -82,6 +82,6 @@ const styles = StyleSheet.create({
   pressed: { transform: [{ scale: 0.98 }], opacity: 0.85 },
   disabled: { opacity: 0.4 },
   row: { flexDirection: "row", alignItems: "center", gap: 8 },
-  label: { ...type.bodyStrong, fontSize: 17 },
+  label: { ...type.headline, fontSize: 17 },
   trailing: { ...type.body, opacity: 0.7 },
 });

@@ -1,0 +1,286 @@
+import { SegmentedControl } from "@expo/ui/community/segmented-control";
+import { SymbolView } from "expo-symbols";
+import { useState } from "react";
+import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
+
+import { Button } from "@/components/button";
+import { IconButton } from "@/components/icon-button";
+import { colors, floating, radius, space, type } from "@/constants/theme";
+import type { Profile } from "@/lib/directions";
+import { success, tick, warning } from "@/lib/haptics";
+import {
+  arrivalTime,
+  formatMinutes,
+  formatNavDistance,
+  maneuverSymbol,
+} from "@/lib/route-progress";
+import { countFor } from "@/lib/stations";
+import { useMode } from "@/providers/mode-provider";
+import { useNav, type NavErrorKind, type NavState } from "@/providers/navigation-provider";
+import { useStations } from "@/providers/stations-provider";
+import { useUserData } from "@/providers/user-data-provider";
+
+const PROFILES: { value: Profile; label: string }[] = [
+  { value: "walking", label: "Te voet" },
+  { value: "cycling", label: "Met de fiets" },
+];
+
+const ERROR_TEXT: Record<NavErrorKind, string> = {
+  "not-configured": "Navigatie is nog niet ingesteld. Zet EXPO_PUBLIC_MAPBOX_TOKEN in .env.local.",
+  "no-location": "We kennen je locatie niet. Zet locatie aan om een route te plannen.",
+  offline: "Geen verbinding. De route kan niet geladen worden.",
+  "no-route": "Geen route gevonden naar dit station.",
+  server: "De route is even niet beschikbaar.",
+};
+
+/** Live count at the destination, from the shared station cache. */
+function useDestinationCount(id: string) {
+  const { getStation } = useStations();
+  const { mode } = useMode();
+  const station = getStation(id);
+  return { station, count: station ? countFor(station, mode) : null, mode };
+}
+
+/** Draggable header of the sheet while a route is shown. */
+export function NavHeader({ nav }: { nav: Exclude<NavState, { phase: "idle" }> }) {
+  const { stop, done } = useNav();
+  const title =
+    nav.phase === "arrived" ? "Je bent er" : nav.phase === "active" ? nav.destination.name : "Route";
+  const sub =
+    nav.phase === "preview"
+      ? `Naar ${nav.destination.name}`
+      : nav.phase === "arrived"
+        ? nav.destination.name
+        : nav.profile === "walking"
+          ? "Te voet"
+          : "Met de fiets";
+  return (
+    <View style={styles.header}>
+      <View style={styles.headerText}>
+        <Text style={styles.headerSub} numberOfLines={1}>
+          {sub}
+        </Text>
+        <Text style={styles.headerTitle} numberOfLines={1} accessibilityRole="header">
+          {title}
+        </Text>
+      </View>
+      <IconButton
+        icon="xmark"
+        label={nav.phase === "active" ? "Stop navigatie" : "Sluiten"}
+        onPress={nav.phase === "arrived" ? done : stop}
+        size={40}
+      />
+    </View>
+  );
+}
+
+export function RoutePreviewPanel({ nav }: { nav: Extract<NavState, { phase: "preview" }> }) {
+  const { setProfile, start, retry } = useNav();
+  const { count, mode } = useDestinationCount(nav.destination.id);
+  return (
+    <View style={styles.panel}>
+      <SegmentedControl
+        values={PROFILES.map((p) => p.label)}
+        selectedIndex={PROFILES.findIndex((p) => p.value === nav.profile)}
+        onChange={(e) => {
+          const next = PROFILES[e.nativeEvent.selectedSegmentIndex]?.value;
+          if (next) {
+            tick();
+            setProfile(next);
+          }
+        }}
+        appearance="light"
+        style={styles.segmented}
+        accessibilityLabel="Hoe ga je"
+      />
+
+      {nav.loading ? (
+        <View style={styles.loading} accessibilityLabel="Route laden">
+          <ActivityIndicator color={colors.black} />
+          <Text style={styles.muted}>Route berekenen</Text>
+        </View>
+      ) : nav.error ? (
+        <View style={styles.errorBox} accessibilityRole="alert">
+          <Text style={styles.errorText}>{ERROR_TEXT[nav.error]}</Text>
+          {nav.error !== "not-configured" ? (
+            <Button label="Opnieuw" variant="secondary" onPress={retry} />
+          ) : null}
+        </View>
+      ) : nav.route ? (
+        <>
+          <View style={styles.summary}>
+            <View>
+              <Text style={styles.figure}>{formatMinutes(nav.route.duration)}</Text>
+              <Text style={styles.muted}>
+                {formatNavDistance(nav.route.distance)} · aankomst {arrivalTime(nav.route.duration)}
+              </Text>
+            </View>
+            {count !== null ? (
+              <View style={styles.dest}>
+                <Text style={styles.destCount}>{count}</Text>
+                <Text style={styles.destLabel}>{mode === "bike" ? "fietsen nu" : "plaatsen nu"}</Text>
+              </View>
+            ) : null}
+          </View>
+          <Button
+            label="Start"
+            icon={nav.profile === "walking" ? "figure.walk" : "bicycle"}
+            onPress={start}
+          />
+        </>
+      ) : null}
+    </View>
+  );
+}
+
+/** Top banner during navigation: next maneuver, big and glanceable. */
+export function NavBanner({ nav, top }: { nav: Extract<NavState, { phase: "active" }>; top: number }) {
+  const step = nav.route.steps[nav.progress.stepIndex];
+  if (!step) return null;
+  return (
+    <View
+      style={[styles.banner, floating, { top }]}
+      accessibilityRole="summary"
+      accessibilityLiveRegion="polite"
+    >
+      <SymbolView
+        name={maneuverSymbol(step.maneuver.type, step.maneuver.modifier)}
+        tintColor={colors.white}
+        size={34}
+        weight="bold"
+      />
+      <View style={styles.bannerText}>
+        <Text style={styles.bannerDistance}>{formatNavDistance(nav.progress.toManeuver)}</Text>
+        <Text style={styles.bannerInstruction} numberOfLines={2}>
+          {nav.rerouting ? "Route wordt herberekend" : step.instruction}
+        </Text>
+      </View>
+    </View>
+  );
+}
+
+export function ActiveNavPanel({ nav }: { nav: Extract<NavState, { phase: "active" }> }) {
+  const { stop } = useNav();
+  const { count, mode } = useDestinationCount(nav.destination.id);
+  return (
+    <View style={styles.panel}>
+      <View style={styles.summary}>
+        <View>
+          <Text style={styles.figure}>{formatMinutes(nav.progress.eta)}</Text>
+          <Text style={styles.muted}>
+            {formatNavDistance(nav.progress.remaining)} · aankomst {arrivalTime(nav.progress.eta)}
+          </Text>
+        </View>
+        {count !== null ? (
+          <View style={[styles.dest, count === 0 && styles.destEmpty]}>
+            <Text style={styles.destCount}>{count}</Text>
+            <Text style={styles.destLabel}>{mode === "bike" ? "fietsen nu" : "plaatsen nu"}</Text>
+          </View>
+        ) : null}
+      </View>
+      {count === 0 ? (
+        <Text style={styles.warning} accessibilityRole="alert">
+          {mode === "bike" ? "Dit station is nu leeg." : "Dit station is nu vol."} Stop en kies een ander station.
+        </Text>
+      ) : null}
+      <Button label="Stop navigatie" variant="secondary" onPress={stop} />
+    </View>
+  );
+}
+
+export function ArrivedPanel({ nav }: { nav: Extract<NavState, { phase: "arrived" }> }) {
+  const { done } = useNav();
+  const { addCheckin, canSave } = useUserData();
+  const { station, count, mode } = useDestinationCount(nav.destination.id);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+  const kind = mode === "bike" ? "pickup" : "dropoff";
+
+  async function checkin() {
+    setBusy(true);
+    const error = await addCheckin(nav.destination.id, kind);
+    setBusy(false);
+    if (error) {
+      warning();
+      setMessage(error);
+      return;
+    }
+    success();
+    done();
+  }
+
+  return (
+    <View style={styles.panel}>
+      {station ? (
+        <View style={styles.arrivedStats}>
+          <View style={[styles.stat, mode === "bike" ? styles.statActive : styles.statIdle]}>
+            <Text style={styles.figure}>{station.freeBikes}</Text>
+            <Text style={styles.statLabel}>{station.freeBikes === 1 ? "fiets" : "fietsen"}</Text>
+          </View>
+          <View style={[styles.stat, mode === "slot" ? styles.statActive : styles.statIdle]}>
+            <Text style={styles.figure}>{station.emptySlots}</Text>
+            <Text style={styles.statLabel}>{station.emptySlots === 1 ? "plaats" : "plaatsen"}</Text>
+          </View>
+        </View>
+      ) : null}
+      {canSave && count !== 0 ? (
+        <Button
+          label={kind === "pickup" ? "Fiets genomen" : "Fiets gezet"}
+          onPress={checkin}
+          loading={busy}
+        />
+      ) : null}
+      <Button label="Klaar" variant="secondary" onPress={done} />
+      {message ? <Text style={styles.muted}>{message}</Text> : null}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  header: { flexDirection: "row", alignItems: "center", gap: space.s, paddingTop: space.xs },
+  headerText: { flex: 1 },
+  headerSub: { ...type.footnote, color: colors.text2 },
+  headerTitle: { ...type.title2, color: colors.black },
+
+  panel: { paddingHorizontal: space.l, gap: space.l },
+  segmented: { height: 36 },
+  loading: { flexDirection: "row", alignItems: "center", gap: space.m, minHeight: 72 },
+  muted: { ...type.subheadline, color: colors.text2 },
+  errorBox: { gap: space.m, padding: space.l, borderRadius: radius.m, backgroundColor: colors.fill },
+  errorText: { ...type.callout, color: colors.black },
+
+  summary: { flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between" },
+  figure: { ...type.figure, color: colors.black },
+  dest: {
+    alignItems: "center",
+    paddingHorizontal: space.m,
+    paddingVertical: space.s,
+    borderRadius: radius.m,
+    backgroundColor: colors.neon,
+  },
+  destEmpty: { backgroundColor: colors.fill },
+  destCount: { ...type.figureSmall, color: colors.black },
+  destLabel: { ...type.caption, color: colors.black },
+  warning: { ...type.callout, color: colors.black, fontWeight: "600" },
+
+  banner: {
+    position: "absolute",
+    left: space.m,
+    right: space.m,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space.l,
+    padding: space.l,
+    borderRadius: radius.m,
+    backgroundColor: colors.black,
+  },
+  bannerText: { flex: 1 },
+  bannerDistance: { ...type.title1, color: colors.white, fontVariant: ["tabular-nums"] },
+  bannerInstruction: { ...type.headline, color: colors.white },
+
+  arrivedStats: { flexDirection: "row", gap: space.s },
+  stat: { flex: 1, borderRadius: radius.m, padding: space.m + 2 },
+  statActive: { backgroundColor: colors.neon },
+  statIdle: { backgroundColor: colors.fill },
+  statLabel: { ...type.headline, color: colors.black },
+});

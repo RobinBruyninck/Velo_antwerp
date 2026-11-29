@@ -1,8 +1,8 @@
+import BottomSheet, { BottomSheetFlatList, BottomSheetView } from "@gorhom/bottom-sheet";
 import { router } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { useEffect, useMemo, useRef, useState, type ComponentRef } from "react";
 import {
-  FlatList,
   Pressable,
   RefreshControl,
   StyleSheet,
@@ -11,24 +11,32 @@ import {
   useWindowDimensions,
   View,
 } from "react-native";
+import Animated, { useAnimatedStyle, useSharedValue } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { BottomSheet } from "@/components/bottom-sheet";
 import { Button } from "@/components/button";
 import { IconButton } from "@/components/icon-button";
 import { ListSkeleton } from "@/components/list-skeleton";
 import { ModeToggle } from "@/components/mode-toggle";
+import {
+  ActiveNavPanel,
+  ArrivedPanel,
+  NavBanner,
+  NavHeader,
+  RoutePreviewPanel,
+} from "@/components/nav-panels";
 import { StationDetailBody, StationDetailHeader } from "@/components/station-detail";
 import { StationListItem } from "@/components/station-list-item";
 import { StationMap, type StationMapHandle } from "@/components/station-map";
 import { StatusBanner } from "@/components/status-banner";
-import { colors, floating, radius, TOUCH, type } from "@/constants/theme";
+import { colors, floating, radius, space, TOUCH, type } from "@/constants/theme";
 import type { Station } from "@/lib/citybikes";
 import { formatTime } from "@/lib/geo";
-import { tick } from "@/lib/haptics";
+import { bump, tick } from "@/lib/haptics";
 import { countFor, matchesQuery, sortByDistance, type StationWithDistance } from "@/lib/stations";
 import { useUserLocation } from "@/providers/location-provider";
 import { useMode } from "@/providers/mode-provider";
+import { useNav } from "@/providers/navigation-provider";
 import { useSelection } from "@/providers/selection-provider";
 import { useStations } from "@/providers/stations-provider";
 import { useUserData } from "@/providers/user-data-provider";
@@ -43,7 +51,9 @@ const MIN_FILTERS = [
 function SectionTitle({ children, right }: { children: string; right?: string }) {
   return (
     <View style={styles.sectionTitle}>
-      <Text style={styles.sectionText}>{children}</Text>
+      <Text style={styles.sectionText} accessibilityRole="header">
+        {children}
+      </Text>
       {right ? <Text style={styles.sectionRight}>{right}</Text> : null}
     </View>
   );
@@ -57,31 +67,30 @@ export default function HomeScreen() {
   const { mode } = useMode();
   const { favourites } = useUserData();
   const { selectedId, select } = useSelection();
+  const { nav } = useNav();
+
   const mapRef = useRef<StationMapHandle>(null);
+  const sheetRef = useRef<BottomSheet>(null);
   const searchRef = useRef<ComponentRef<typeof TextInput>>(null);
+  const sheetPosition = useSharedValue(height);
 
   const [query, setQuery] = useState("");
   const [minCount, setMinCount] = useState(0);
-  const [browseIndex, setBrowseIndex] = useState(0);
-  const [detailIndex, setDetailIndex] = useState(1);
+  const [sheetIndex, setSheetIndex] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
 
-  const searchTop = insets.top + 8;
+  const searchTop = insets.top + space.s;
+  const topInset = searchTop + TOUCH + space.s;
   const snapPoints = useMemo(
-    () => [
-      196 + insets.bottom,
-      Math.round(height * 0.52),
-      height - (searchTop + TOUCH + 8 + 12),
-    ],
-    [height, insets.bottom, searchTop],
+    () => [200 + insets.bottom, Math.round(height * 0.52), height - topInset - space.m],
+    [height, insets.bottom, topInset],
   );
 
+  const navigating = nav.phase !== "idle";
   const selected = useMemo(
     () => (selectedId ? stations.find((s) => s.id === selectedId) : undefined),
     [stations, selectedId],
   );
-  const sheetIndex = selected ? detailIndex : browseIndex;
-  const setSheetIndex = selected ? setDetailIndex : setBrowseIndex;
 
   const sorted = useMemo(() => sortByDistance(stations, coords), [stations, coords]);
   const searching = query.trim().length > 0;
@@ -101,21 +110,35 @@ export default function HomeScreen() {
 
   // Another screen (profile) can open a station: bring it into view.
   useEffect(() => {
-    if (selected) mapRef.current?.focus(selected);
+    if (!selected) return;
+    mapRef.current?.focus(selected);
+    sheetRef.current?.snapToIndex(1);
     // Only when the selection itself changes, not on every data refresh.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedId]);
 
+  // Route states drive the sheet height and the camera.
+  const previewRoute = nav.phase === "preview" ? nav.route : null;
+  useEffect(() => {
+    if (nav.phase === "preview" || nav.phase === "arrived") sheetRef.current?.snapToIndex(1);
+    if (nav.phase === "active") sheetRef.current?.snapToIndex(0);
+  }, [nav.phase]);
+  useEffect(() => {
+    if (previewRoute) mapRef.current?.fitRoute(previewRoute.coordinates);
+  }, [previewRoute]);
+
   function openStation(station: Station) {
+    if (navigating) return;
     tick();
     searchRef.current?.blur();
-    setDetailIndex(1);
     select(station.id);
+    sheetRef.current?.snapToIndex(1);
     mapRef.current?.focus(station);
   }
 
   function closeStation() {
     select(null);
+    sheetRef.current?.snapToIndex(0);
   }
 
   function locate() {
@@ -130,11 +153,14 @@ export default function HomeScreen() {
     setRefreshing(false);
   }
 
-  const browseHeader = (
-    <View style={styles.browseHeader}>
-      <ModeToggle />
-    </View>
-  );
+  // The location button rides on top of the sheet and fades out near the top.
+  const accessoryStyle = useAnimatedStyle(() => {
+    const y = sheetPosition.get();
+    return {
+      transform: [{ translateY: y - TOUCH - space.l - space.s }],
+      opacity: y < height * 0.4 ? 0 : 1,
+    };
+  });
 
   const listHeader = searching ? (
     <SectionTitle right={`${results.length}`}>
@@ -196,7 +222,9 @@ export default function HomeScreen() {
               accessibilityRole="radio"
               accessibilityState={{ selected: active }}
               accessibilityLabel={
-                f.value === 0 ? "Alle stations" : `Minstens ${f.value} ${mode === "bike" ? "fietsen" : "plaatsen"}`
+                f.value === 0
+                  ? "Alle stations"
+                  : `Minstens ${f.value} ${mode === "bike" ? "fietsen" : "plaatsen"}`
               }
             >
               <Text style={[styles.chipText, active && styles.chipTextActive]}>{f.label}</Text>
@@ -223,108 +251,149 @@ export default function HomeScreen() {
     </View>
   );
 
+  function sheetContent() {
+    if (nav.phase !== "idle") {
+      return (
+        <BottomSheetView style={styles.sheetBody}>
+          <View style={styles.sheetHeader}>
+            <NavHeader nav={nav} />
+          </View>
+          {nav.phase === "preview" ? <RoutePreviewPanel nav={nav} /> : null}
+          {nav.phase === "active" ? <ActiveNavPanel nav={nav} /> : null}
+          {nav.phase === "arrived" ? <ArrivedPanel nav={nav} /> : null}
+        </BottomSheetView>
+      );
+    }
+    if (selected) {
+      return (
+        <>
+          <View style={styles.sheetHeader}>
+            <StationDetailHeader station={selected} onClose={closeStation} />
+          </View>
+          <StationDetailBody station={selected} onSelect={openStation} />
+        </>
+      );
+    }
+    return (
+      <>
+        <View style={styles.sheetHeader}>
+          <ModeToggle />
+        </View>
+        <BottomSheetFlatList<StationWithDistance>
+          data={searching ? results : loading ? [] : nearby}
+          keyExtractor={(s: StationWithDistance) => s.id}
+          ListHeaderComponent={loading && !searching ? undefined : listHeader}
+          ListEmptyComponent={listEmpty}
+          renderItem={({ item }: { item: StationWithDistance }) => (
+            <StationListItem
+              station={item}
+              mode={mode}
+              distance={item.distance}
+              onPress={() => openStation(item)}
+            />
+          )}
+          contentContainerStyle={{ paddingBottom: insets.bottom + space.xl }}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+          refreshControl={
+            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.black} />
+          }
+          initialNumToRender={12}
+        />
+      </>
+    );
+  }
+
+  const route =
+    nav.phase === "preview" && nav.route
+      ? nav.route.coordinates
+      : nav.phase === "active"
+        ? nav.route.coordinates
+        : null;
+  const follow = nav.phase === "active" ? { user: nav.user, heading: nav.heading } : null;
+
   return (
     <View style={styles.container}>
       <StationMap
         ref={mapRef}
         stations={stations}
         mode={mode}
-        selectedId={selectedId}
+        selectedId={nav.phase === "idle" ? selectedId : nav.destination.id}
         onSelect={openStation}
         onPressMap={() => {
-          if (selected) closeStation();
           searchRef.current?.blur();
+          if (selected && !navigating) closeStation();
         }}
         user={isReal ? coords : null}
-        bottomInset={snapPoints[sheetIndex]}
-        topInset={searchTop + TOUCH + 8}
+        route={route}
+        follow={follow}
+        bottomInset={snapPoints[sheetIndex] ?? snapPoints[0]}
+        topInset={topInset}
       />
 
-      {/* Floating search bar with the profile button. */}
-      <View style={[styles.top, { top: searchTop }]} pointerEvents="box-none">
-        <IconButton
-          icon="person.fill"
-          label="Profiel"
-          variant="floating"
-          size={TOUCH + 8}
-          onPress={() => router.push("/profile")}
-        />
-        <View style={[styles.search, floating]}>
-          <SymbolView name="magnifyingglass" tintColor={colors.black} size={18} weight="semibold" />
-          <TextInput
-            ref={searchRef}
-            value={query}
-            onChangeText={setQuery}
-            onFocus={() => {
-              if (selected) closeStation();
-              setBrowseIndex(2);
-            }}
-            placeholder="Waar wil je naartoe?"
-            placeholderTextColor={colors.text2}
-            style={styles.searchInput}
-            autoCorrect={false}
-            returnKeyType="search"
-            accessibilityLabel="Zoek een station"
+      {nav.phase === "active" ? (
+        <NavBanner nav={nav} top={searchTop} />
+      ) : navigating ? null : (
+        <View style={[styles.top, { top: searchTop }]} pointerEvents="box-none">
+          <IconButton
+            icon="person.fill"
+            label="Profiel"
+            variant="floating"
+            size={TOUCH + space.s}
+            onPress={() => router.push("/profile")}
           />
-          {query ? (
-            <IconButton
-              icon="xmark"
-              label="Zoekterm wissen"
-              size={28}
-              onPress={() => setQuery("")}
+          <View style={[styles.search, floating]}>
+            <SymbolView name="magnifyingglass" tintColor={colors.text2} size={18} weight="semibold" />
+            <TextInput
+              ref={searchRef}
+              value={query}
+              onChangeText={setQuery}
+              onFocus={() => {
+                if (selected) select(null);
+                sheetRef.current?.snapToIndex(2);
+              }}
+              placeholder="Zoek een station of straat"
+              placeholderTextColor={colors.text2}
+              style={styles.searchInput}
+              autoCorrect={false}
+              returnKeyType="search"
+              clearButtonMode="while-editing"
+              accessibilityLabel="Zoek een station"
             />
-          ) : null}
+          </View>
         </View>
-      </View>
+      )}
+
+      {nav.phase !== "active" ? (
+        <Animated.View style={[styles.accessory, accessoryStyle]} pointerEvents="box-none">
+          <IconButton
+            icon={isReal ? "location.fill" : "location"}
+            label="Mijn locatie"
+            variant="floating"
+            size={TOUCH + space.s}
+            onPress={locate}
+          />
+        </Animated.View>
+      ) : null}
 
       <BottomSheet
+        ref={sheetRef}
+        index={0}
         snapPoints={snapPoints}
-        index={sheetIndex}
-        onIndexChange={setSheetIndex}
-        accessory={
-          sheetIndex < 2 ? (
-            <IconButton
-              icon={isReal ? "location.fill" : "location"}
-              label="Mijn locatie"
-              variant="floating"
-              size={TOUCH + 8}
-              onPress={locate}
-            />
-          ) : null
-        }
-        header={
-          selected ? (
-            <StationDetailHeader station={selected} onClose={closeStation} />
-          ) : (
-            browseHeader
-          )
-        }
+        enableDynamicSizing={false}
+        animatedPosition={sheetPosition}
+        onChange={(i) => {
+          if (i >= 0) {
+            setSheetIndex(i);
+            bump();
+          }
+        }}
+        keyboardBehavior="extend"
+        backgroundStyle={styles.sheetBackground}
+        handleIndicatorStyle={styles.handle}
+        style={styles.sheetShadow}
       >
-        {selected ? (
-          <StationDetailBody station={selected} onSelect={openStation} />
-        ) : (
-          <FlatList<StationWithDistance>
-            data={searching ? results : loading ? [] : nearby}
-            keyExtractor={(s) => s.id}
-            ListHeaderComponent={loading && !searching ? undefined : listHeader}
-            ListEmptyComponent={listEmpty}
-            renderItem={({ item }) => (
-              <StationListItem
-                station={item}
-                mode={mode}
-                distance={item.distance}
-                onPress={() => openStation(item)}
-              />
-            )}
-            contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
-            keyboardShouldPersistTaps="handled"
-            keyboardDismissMode="on-drag"
-            refreshControl={
-              <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.black} />
-            }
-            initialNumToRender={12}
-          />
-        )}
+        {sheetContent()}
       </BottomSheet>
     </View>
   );
@@ -332,43 +401,54 @@ export default function HomeScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.white },
-  top: { position: "absolute", left: 12, right: 12, flexDirection: "row", gap: 8 },
+  top: { position: "absolute", left: space.m, right: space.m, flexDirection: "row", gap: space.s },
   search: {
     flex: 1,
-    height: TOUCH + 8,
+    height: TOUCH + space.s,
     flexDirection: "row",
     alignItems: "center",
-    gap: 10,
-    paddingLeft: 16,
-    paddingRight: 8,
+    gap: space.s + 2,
+    paddingLeft: space.l,
+    paddingRight: space.s,
     backgroundColor: colors.white,
     borderRadius: radius.m,
   },
-  searchInput: { ...type.bodyStrong, flex: 1, color: colors.black, height: "100%" },
-  browseHeader: { paddingTop: 4 },
-  notices: { paddingHorizontal: 16, gap: 8 },
+  searchInput: { ...type.body, flex: 1, color: colors.black, height: "100%" },
+  accessory: { position: "absolute", top: 0, right: space.l },
+  sheetBackground: { backgroundColor: colors.white, borderRadius: radius.sheet },
+  sheetShadow: {
+    shadowColor: colors.black,
+    shadowOpacity: 0.12,
+    shadowRadius: 16,
+    shadowOffset: { width: 0, height: -2 },
+    elevation: 12,
+  },
+  handle: { width: 36, height: 5, backgroundColor: colors.fillStrong },
+  sheetHeader: { paddingHorizontal: space.l, paddingBottom: space.m },
+  sheetBody: { flex: 1, paddingBottom: space.xl },
+  notices: { paddingHorizontal: space.l, gap: space.s },
   notice: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 10,
+    gap: space.s + 2,
     minHeight: TOUCH,
-    paddingHorizontal: 12,
+    paddingHorizontal: space.m,
     borderRadius: radius.m,
     backgroundColor: colors.fill,
   },
-  noticeText: { ...type.caption, flex: 1, color: colors.black, fontSize: 14 },
-  noticeAction: { ...type.bodyStrong, color: colors.black, textDecorationLine: "underline" },
+  noticeText: { ...type.footnote, flex: 1, color: colors.black },
+  noticeAction: { ...type.headline, color: colors.black, textDecorationLine: "underline" },
   sectionTitle: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "baseline",
-    paddingHorizontal: 16,
-    paddingTop: 20,
-    paddingBottom: 6,
+    paddingHorizontal: space.l,
+    paddingTop: space.l + space.xs,
+    paddingBottom: space.s - 2,
   },
-  sectionText: { ...type.headline, color: colors.black },
-  sectionRight: { ...type.caption, color: colors.text2 },
-  chips: { flexDirection: "row", gap: 8, paddingHorizontal: 16, paddingBottom: 4 },
+  sectionText: { ...type.title3, color: colors.black },
+  sectionRight: { ...type.footnote, color: colors.text2 },
+  chips: { flexDirection: "row", gap: space.s, paddingHorizontal: space.l, paddingBottom: space.xs },
   chip: {
     minHeight: 36,
     minWidth: 52,
@@ -379,8 +459,8 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   chipActive: { backgroundColor: colors.black },
-  chipText: { ...type.bodyStrong, fontSize: 15, color: colors.black },
+  chipText: { ...type.subheadline, fontWeight: "600", color: colors.black },
   chipTextActive: { color: colors.white },
-  empty: { padding: 16, gap: 12 },
-  emptyText: { ...type.body, color: colors.text2 },
+  empty: { padding: space.l, gap: space.m },
+  emptyText: { ...type.callout, color: colors.text2 },
 });

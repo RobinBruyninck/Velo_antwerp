@@ -41,5 +41,5 @@ const styles = StyleSheet.create({
   },
   text: { ...type.body, flex: 1, color: colors.white },
   retry: { minHeight: TOUCH, paddingHorizontal: 12, justifyContent: "center" },
-  retryText: { ...type.bodyStrong, color: colors.white, textDecorationLine: "underline" },
+  retryText: { ...type.headline, color: colors.white, textDecorationLine: "underline" },
 });
