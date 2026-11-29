@@ -8,12 +8,15 @@ const key = process.env.EXPO_PUBLIC_SUPABASE_KEY;
 
 export const isSupabaseConfigured = Boolean(url && key);
 
+/** Web pages are pre-rendered on a server without `window`: no session storage there. */
+const canStore = Platform.OS !== "web" || typeof window !== "undefined";
+
 export const supabase: SupabaseClient | null = isSupabaseConfigured
   ? createClient(url!, key!, {
       auth: {
-        storage: AsyncStorage,
-        autoRefreshToken: true,
-        persistSession: true,
+        storage: canStore ? AsyncStorage : undefined,
+        autoRefreshToken: canStore,
+        persistSession: canStore,
         detectSessionInUrl: false,
         flowType: "pkce",
       },
