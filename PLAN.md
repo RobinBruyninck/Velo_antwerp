@@ -1,7 +1,7 @@
 # PLAN.md · **Velo Antwerpen**
 
 Minor Visual Code · AP · Robin Bruyninckx · opdracht 2 (MONO-02)
-Status: **fase 3, bouwen**. Kaart met bottom sheet, login (e-mail + Google), favorieten en check-ins staan. Onboarding volgt.
+Status: **fase 3, bouwen**. Kaart met bottom sheet, navigatie in de app (Mapbox), login (e-mail + Google), favorieten en check-ins staan. Onboarding volgt.
 
 ---
 
@@ -89,11 +89,16 @@ Capaciteit per station = `free_bikes + empty_slots`, tussen 11 en 36 plaatsen. D
 | 1 | **Login** | `/login` | zwart-witfoto van de kathedraal met pixelrand, e-mail + wachtwoord, Log in / Account maken, Doorgaan met Google | Supabase Auth |
 | 2 | **Kaart** (start) | `/` | lichte, ontkleurde kaart met alle stations; zwevende zoekbalk + profielknop bovenaan; knop Mijn locatie; **bottom sheet** (zie hieronder) | API (stations), locatie, Supabase favourites |
 | 2a | ↳ Sheet: overzicht | (in `/`) | schakelaar **Fiets nemen / Fiets terugzetten**, beste keuze dichtbij (neon), opgeslagen stations, lijst "In de buurt" met filter Alle / 1+ / 3+ / 5+, pull-to-refresh | API + favourites |
-| 2b | ↳ Sheet: station | (in `/`) | naam en nummer, grote cijfers (actieve modus in neon), capaciteitsbalk, alternatief als het leeg of vol is, **Route** (lopen, met minuten), Fiets genomen / Fiets gezet, bewaren | API (cache), favourites + checkins |
+| 2b | ↳ Sheet: station | (in `/`) | naam en nummer, grote cijfers (actieve modus in neon), capaciteitsbalk, alternatief als het leeg of vol is, **Loop erheen / Fiets erheen**, Fiets genomen / Fiets gezet, bewaren | API (cache), favourites + checkins |
+| 2c | ↳ Sheet: routevoorbeeld | (in `/`) | echte route op de kaart, Te voet / Met de fiets, minuten, afstand, aankomstuur, live aantal op het station, **Start** | Mapbox Directions |
+| 2d | ↳ Navigatie | (in `/`) | instructiebalk bovenaan (pijl, afstand tot de afslag, instructie), kaart volgt je, sheet met resterende tijd en afstand, live aantal op het station, waarschuwing als het intussen leeg of vol is, Stop | Mapbox + gps |
+| 2e | ↳ Aangekomen | (in `/`) | "Je bent er", live aantallen, check-in met één tik | API + checkins |
 | 3 | **Profiel** | `/profile` | ritten, X/323 stations met blokjesbalk, meest gebruikt station, opgeslagen stations, standaardmodus, naam, credits, uitloggen | profiles + checkins + favourites |
 | 4 | **Credits** | `/credits` | bron van de data, fotografen en licenties, letter | — |
 
-**Sheet:** drie standen (klein, half, groot). Slepen aan de bovenkant, met een veer naar de dichtstbijzijnde stand, rekening houdend met de snelheid van je vinger. Tik op het handvat om te wisselen. Zoeken opent de sheet groot.
+**Sheet:** `@gorhom/bottom-sheet` met drie standen (klein, half, groot). Slepen en scrollen lopen in elkaar over. Zoeken opent de sheet groot, een route halfhoog, navigeren klein.
+
+**Navigatie in de app (geen Apple Maps meer):** route via de Mapbox Directions API (te voet of met de fiets, echte straten, instructies in het Nederlands). Tijdens het navigeren volgt de app je gps elke 3 m; wijk je twee keer na elkaar meer dan 35 m af, dan wordt de route opnieuw berekend; binnen 25 m van het station ben je aangekomen.
 
 Navigatie: geen tabbalk. Alles start op de kaart; profiel en credits openen als gewone schermen met de back-gesture.
 
@@ -110,7 +115,7 @@ Kaart (sheet klein): beste keuze dichtbij staat meteen in beeld
   └─ tik op marker of station
         ▼
      Sheet: station
-        ├─ Route → Apple Maps, te voet
+        ├─ Loop / Fiets erheen → routevoorbeeld → Start → navigatie → Je bent er → check-in
         ├─ Bewaren → opgeslagen (Supabase)
         ├─ Fiets genomen / gezet → check-in (voortgang)
         └─ leeg/vol → tik op het alternatief
@@ -136,7 +141,7 @@ Profielknop → voortgang, opgeslagen, instellingen, uitloggen
 
 ## 8. Look
 
-**Richting na het herontwerp:** rustig, functioneel en map-first, zoals een premium mobiliteitsapp. Zwart en wit dragen alles; neon is het enige accent. Van het moodboard ("Arch Guide") houden we de vette Inter Tight-titels, de pixelblokken (capaciteitsbalk, voortgang, kaartpunten) en de zwart-witfoto van Antwerpen met pixelrand op het loginscherm.
+**Richting na het herontwerp:** rustig, functioneel en map-first, zoals een premium mobiliteitsapp. Zwart en wit dragen alles; neon is het enige accent. Van het moodboard ("Arch Guide") houden we de pixelblokken (capaciteitsbalk, voortgang, kaartpunten) en de zwart-witfoto van Antwerpen met pixelrand op het loginscherm.
 
 - **Palet: enkel drie kleuren**
 
@@ -150,11 +155,11 @@ Profielknop → voortgang, opgeslagen, instellingen, uitloggen
 
   **Contrastregel:** neon enkel als gevuld vlak met **zwarte** inhoud. Nooit neon tekst, iconen of dunne lijnen op wit (te weinig contrast).
 - **Markers en lijst gebruiken dezelfde code:** zwart = 3 of meer, wit met zwarte rand = 1–2, vaag = 0 of gesloten, neon = geselecteerd. Ver uitgezoomd zijn het kleine pixels, ingezoomd blokjes met het aantal.
+- **Typeface:** de systeemletter van iOS (SF Pro) met de tekststijlen uit de Apple HIG (Large Title 34, Title 28/22/20, Headline 17, Body 17, Callout 16, Footnote 13). Cijfers met tabulaire cijfers. Iconen: SF Symbols.
 - **Toon van de teksten: niet "AI-achtig"**
   - Kort, direct en concreet, zoals een Antwerpenaar het zou zeggen: "7 fietsen", "Leeg. Probeer Meir, 200 m."
   - Geen marketingwoorden ("Ontdek", "naadloos", "jouw ultieme …", "Klaar om te …?"), geen emoji, geen uitroeptekens.
   - Cijfers eerst, woorden daarna. Foutmeldingen zeggen wat er misloopt en wat je kan doen: "Geen internet. We tonen de stand van 14:02."
-- **Typeface:** **Inter Tight** (Google Font, via `@expo-google-fonts/inter-tight`): ExtraBold/Bold voor titels en grote cijfers, met strakke letterspatiëring; Regular/Medium voor body. Body minstens 16px; kleine labels (12–13px) alleen voor bijzaken zoals "Residential"-achtige tags.
 - **Vormtaal:** strakke hoeken (6–10 pt, de sheet 18 pt), één schaduw voor alles wat boven de kaart zweeft, geen verlopen of decoratieve kaarten. Ritme op een raster van 4 pt.
 - **Kaart (iPhone):** `react-native-maps` met Apple Maps in **lichte, ontkleurde stijl** (`mapType="mutedStandard"`), zonder POI's en gebouwen, zodat de zwarte markers het beeld dragen. Eigen positie: zwarte stip met witte rand.
 - **Beweging en haptics:** veeranimatie voor de sheet, korte tik bij selecteren, zachte bump bij het vastklikken van de sheet, succes-trilling bij opslaan. Respecteert "Beperk beweging".
@@ -169,7 +174,9 @@ Profielknop → voortgang, opgeslagen, instellingen, uitloggen
 - `expo-location` (afstand met de haversineformule), `react-native-maps`, `expo-image`, `@expo-google-fonts/inter-tight`.
 - Eén `StationsProvider` (Context): fetch, cache, verversen (max. 1×/min), offline-fallback.
 - Design system in `src/constants/theme.ts` (kleuren, typeschaal, radius, elevation) en herbruikbare componenten: `BottomSheet`, `StationMap` (+ webversie), `StationListItem`, `StationDetail`, `AvailabilityBadge`, `CapacityBar`, `ModeToggle`, `Button`, `IconButton`, `StatusBanner`, `ListSkeleton`.
-- `react-native-gesture-handler` + `react-native-reanimated` voor de sheet, `expo-haptics` voor trillingen (allemaal in Expo Go).
+- `@gorhom/bottom-sheet` (op gesture-handler + reanimated) voor de sheet, `@expo/ui` voor de native segmentcontrol, `expo-haptics` voor trillingen, `react-native-maps` Polyline voor de route (allemaal in Expo Go).
+- Mapbox Directions API voor routes (`src/lib/directions.ts`), routevoortgang en afwijking in `src/lib/route-progress.ts`, toestandsmachine in `NavigationProvider` (idle → preview → active → arrived).
+- Niet gebruikt: `@rnmapbox/maps` (vraagt een development build, werkt niet in Expo Go).
 - Git: een nieuwe repo met een commit na elke werkende stap (bv. "Add station detail screen"). Privé repo met `wimva` als collaborator.
 
 ## 10. Later (extra's na de basis)
@@ -194,3 +201,4 @@ Profielknop → voortgang, opgeslagen, instellingen, uitloggen
 1. Herontwerp testen op de iPhone (sheet slepen, markers, haptics) en bijsturen.
 2. Onboarding (3 schermen) bij de eerste keer openen.
 3. Google-login afwerken: test users (wacht op antwoord leerkracht).
+4. Navigatie buiten testen met een Mapbox-token: te voet en met de fiets, afwijken, aankomen.

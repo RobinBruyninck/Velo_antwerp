@@ -1,7 +1,7 @@
 # AGENTS.md
 
 Expo app, Expo Router, Supabase for login and data.
-Public data only from: https://api.citybik.es/v2/networks/velo-antwerpen
+Public data only from: https://api.citybik.es/v2/networks/velo-antwerpen (stations) and the Mapbox Directions API (walking/cycling routes, public `pk.` token).
 Keys only in .env.local, never the secret key.
 Every Supabase table has RLS on.
 Read PLAN.md before every task.
@@ -13,8 +13,9 @@ Commit after every working step, with a clear message.
 - Expo SDK 58, React Native, TypeScript. Test device: iPhone with Expo Go.
 - Routes live in `src/app/` (every file is a screen, `_layout.tsx` defines navigators). Components, hooks and utils live outside `src/app/`.
 - Answer in Dutch. App texts in Dutch: short, direct, no marketing words, no emoji, no exclamation marks (see PLAN.md, "Toon van de teksten").
-- Colours: only neon `#D4FF1E`, black `#000000` and white `#FFFFFF`. Black text on neon. Typeface: Inter Tight.
+- Colours: only neon `#D4FF1E`, black `#000000` and white `#FFFFFF` (greys = black with alpha). Neon only as a filled surface with black content. Typeface: the iOS system font (SF Pro) with the HIG text styles in `src/constants/theme.ts`; icons: SF Symbols via `expo-symbols`.
 - Body text at least 16, touch targets at least 44 points.
+- Core journeys stay in the app: no redirects to Apple Maps, Google Maps or a browser for navigation.
 
 ## Expo has changed: do not trust memory
 
