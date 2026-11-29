@@ -33,6 +33,12 @@
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 76
         }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "We tonen de Velo-stations die het dichtst bij jou liggen."
+        }
       ]
     ],
     "experiments": {

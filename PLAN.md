@@ -1,7 +1,7 @@
 # PLAN.md · **Velo Antwerpen**
 
 Minor Visual Code · AP · Robin Bruyninckx · opdracht 2 (MONO-02)
-Status: **fase 1, plan** (nog geen code)
+Status: **fase 3, bouwen** (schermen, kaart en login staan; favorieten en check-ins volgen)
 
 ---
 
@@ -86,10 +86,11 @@ Capaciteit per station = `free_bikes + empty_slots`, tussen 11 en 36 plaatsen. D
 | 1 | **Login** | `/login` | e-mail, wachtwoord, Log in / Sign up, Continue with Google | Supabase Auth |
 | 2 | **Dichtbij** (start) | `/(tabs)/index` | kaart van Antwerpen bovenaan met pixelmarkers, daaronder een genummerde lijst (01, 02 …) van dichtstbijzijnde stations; schakelaar **Fiets / Plaats**; zoekveld (naam, straat, nummer); filter "minstens X" | API (stations), locatie |
 | 3 | **Stationdetail** | `/station/[id]` | grote naam, nummer en adres, **pixelraster** (fietsen/plaatsen), grote cijfers, afstand, "laatst bijgewerkt", knop **Route** (opent Apple/Google Maps), ☆ favoriet, check-in-knoppen, alternatief als het leeg of vol is | API (cache), Supabase favourites + checkins |
+| 2b | **Kaart** | `/(tabs)/map` | donkere kaart van Antwerpen met alle stations als pixelmarkers (aantal erin), schakelaar Fiets / Plaats, tik op marker → kaartje met raster en knop naar detail | API (stations), locatie |
 | 4 | **Favorieten** | `/(tabs)/favourites` | je vaste stations als grote kaarten met live aantallen | API + Supabase favourites |
 | 5 | **Profiel** | `/(tabs)/profile` | voortgang (ritten, X/323 stations), instellingen (standaardmodus, naam), uitloggen | Supabase profiles + checkins |
 
-Navigatie: een **tabbalk** onderaan (Dichtbij · Favorieten · Profiel) en de back-gesture voor de detailpagina, zoals mensen dat gewoon zijn.
+Navigatie: een **tabbalk** onderaan (Dichtbij · Kaart · Favorieten · Profiel) en de back-gesture voor de detailpagina, zoals mensen dat gewoon zijn.
 
 ### User flow
 ```
