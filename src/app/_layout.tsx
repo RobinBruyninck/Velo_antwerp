@@ -15,6 +15,7 @@ import { AuthProvider, useAuth } from "@/providers/auth-provider";
 import { LocationProvider } from "@/providers/location-provider";
 import { ModeProvider } from "@/providers/mode-provider";
 import { StationsProvider } from "@/providers/stations-provider";
+import { UserDataProvider } from "@/providers/user-data-provider";
 
 SplashScreen.preventAutoHideAsync();
 
@@ -57,8 +58,10 @@ export default function RootLayout() {
       <StationsProvider>
         <LocationProvider>
           <ModeProvider>
-            <StatusBar style="light" />
-            <RootStack />
+            <UserDataProvider>
+              <StatusBar style="light" />
+              <RootStack />
+            </UserDataProvider>
           </ModeProvider>
         </LocationProvider>
       </StationsProvider>

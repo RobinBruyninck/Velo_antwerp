@@ -1,6 +1,6 @@
 import { Link, router, useLocalSearchParams } from "expo-router";
 import { SymbolView } from "expo-symbols";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import {
   ActivityIndicator,
   Linking,
@@ -24,6 +24,7 @@ import { countFor, emptyLabel, nearestAlternative } from "@/lib/stations";
 import { useUserLocation } from "@/providers/location-provider";
 import { useMode } from "@/providers/mode-provider";
 import { useStations } from "@/providers/stations-provider";
+import { useUserData, type CheckinKind } from "@/providers/user-data-provider";
 
 function openRoute(station: Station) {
   const { latitude, longitude } = station;
@@ -40,6 +41,23 @@ export default function StationScreen() {
   const { coords, isReal } = useUserLocation();
   const { mode } = useMode();
   const station = getStation(id);
+  const { isFavourite, toggleFavourite, addCheckin } = useUserData();
+  const favourite = isFavourite(id);
+  const [message, setMessage] = useState<string | null>(null);
+  const [busy, setBusy] = useState<CheckinKind | null>(null);
+
+  async function toggleStar() {
+    setMessage(await toggleFavourite(id));
+  }
+
+  async function checkin(kind: CheckinKind) {
+    setBusy(kind);
+    const error = await addCheckin(id, kind);
+    setBusy(null);
+    setMessage(
+      error ?? (kind === "pickup" ? "Opgeslagen: fiets genomen." : "Opgeslagen: fiets teruggezet."),
+    );
+  }
 
   const alternative = useMemo(
     () =>
@@ -77,6 +95,19 @@ export default function StationScreen() {
         >
           <SymbolView name="chevron.left" tintColor={colors.white} size={22} />
           <Text style={styles.backText}>Terug</Text>
+        </Pressable>
+        <Pressable
+          onPress={toggleStar}
+          style={styles.star}
+          accessibilityRole="button"
+          accessibilityLabel={favourite ? "Verwijder uit favorieten" : "Bewaar als favoriet"}
+          accessibilityState={{ selected: favourite }}
+        >
+          <SymbolView
+            name={favourite ? "star.fill" : "star"}
+            tintColor={favourite ? colors.neon : colors.white}
+            size={26}
+          />
         </Pressable>
       </View>
 
@@ -118,6 +149,26 @@ export default function StationScreen() {
           </View>
         </View>
 
+        {message ? <Text style={styles.message}>{message}</Text> : null}
+
+        <View style={styles.checkins}>
+          <Text style={styles.altKicker}>Je rit bijhouden</Text>
+          <Button
+            label="Ik nam hier een fiets"
+            variant="outline"
+            onPress={() => checkin("pickup")}
+            loading={busy === "pickup"}
+            disabled={busy !== null}
+          />
+          <Button
+            label="Ik zette hier mijn fiets"
+            variant="outline"
+            onPress={() => checkin("dropoff")}
+            loading={busy === "dropoff"}
+            disabled={busy !== null}
+          />
+        </View>
+
         {alternative ? (
           <Link href={{ pathname: "/station/[id]", params: { id: alternative.id } }} asChild>
             <Pressable style={styles.alt} accessibilityRole="button">
@@ -149,7 +200,16 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.black },
   center: { alignItems: "center", justifyContent: "center" },
   missing: { gap: 16, alignItems: "center" },
-  bar: { paddingHorizontal: 16 },
+  bar: { paddingHorizontal: 16, flexDirection: "row", justifyContent: "space-between" },
+  star: { width: TOUCH, height: TOUCH, alignItems: "center", justifyContent: "center" },
+  checkins: { gap: 10 },
+  message: {
+    color: colors.black,
+    backgroundColor: colors.neon,
+    padding: 12,
+    fontFamily: fonts.bold,
+    fontSize: 16,
+  },
   back: { minHeight: TOUCH, flexDirection: "row", alignItems: "center", gap: 4, alignSelf: "flex-start" },
   backText: { color: colors.white, fontFamily: fonts.bold, fontSize: 16 },
   content: { paddingHorizontal: 24, paddingBottom: 24, gap: 24 },
