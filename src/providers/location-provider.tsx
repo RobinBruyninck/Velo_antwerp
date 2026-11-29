@@ -4,6 +4,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -20,31 +21,39 @@ type LocationState = {
 
 const LocationContext = createContext<LocationState | null>(null);
 
+/** Follows the user's GPS position while the app is open. */
 export function LocationProvider({ children }: { children: ReactNode }) {
   const [coords, setCoords] = useState<Coords>(CITY_CENTRE);
   const [isReal, setIsReal] = useState(false);
   const [denied, setDenied] = useState(false);
+  const watcher = useRef<Location.LocationSubscription | null>(null);
 
   const request = useCallback(() => {
     Location.requestForegroundPermissionsAsync()
-      .then(({ status }) => {
+      .then(async ({ status }) => {
         if (status !== "granted") {
           setDenied(true);
           return;
         }
         setDenied(false);
-        return Location.getCurrentPositionAsync({
-          accuracy: Location.Accuracy.Balanced,
-        }).then((pos) => {
-          setCoords({ latitude: pos.coords.latitude, longitude: pos.coords.longitude });
-          setIsReal(true);
-        });
+        if (watcher.current) return;
+        watcher.current = await Location.watchPositionAsync(
+          { accuracy: Location.Accuracy.High, distanceInterval: 10 },
+          (pos) => {
+            setCoords({ latitude: pos.coords.latitude, longitude: pos.coords.longitude });
+            setIsReal(true);
+          },
+        );
       })
       .catch(() => setDenied(true));
   }, []);
 
   useEffect(() => {
     request();
+    return () => {
+      watcher.current?.remove();
+      watcher.current = null;
+    };
   }, [request]);
 
   return (

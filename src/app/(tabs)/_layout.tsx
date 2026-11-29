@@ -27,8 +27,8 @@ export default function TabsLayout() {
         sceneStyle: { backgroundColor: colors.black },
       }}
     >
-      <Tabs.Screen name="index" options={{ title: "Dichtbij", tabBarIcon: icon("bicycle") }} />
-      <Tabs.Screen name="map" options={{ title: "Kaart", tabBarIcon: icon("map") }} />
+      <Tabs.Screen name="index" options={{ title: "Kaart", tabBarIcon: icon("map") }} />
+      <Tabs.Screen name="nearby" options={{ title: "Dichtbij", tabBarIcon: icon("list.bullet") }} />
       <Tabs.Screen
         name="favourites"
         options={{ title: "Favorieten", tabBarIcon: icon("star") }}

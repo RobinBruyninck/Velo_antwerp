@@ -84,13 +84,13 @@ Capaciteit per station = `free_bikes + empty_slots`, tussen 11 en 36 plaatsen. D
 |---|---|---|---|---|
 | 0 | **Onboarding** (first open) | `/onboarding` | 3 schermen met een Antwerpen-beeld en pixelovergang: wat de app doet, de schakelaar fiets/plaats, toestemming voor je locatie | — |
 | 1 | **Login** | `/login` | e-mail, wachtwoord, Log in / Sign up, Continue with Google | Supabase Auth |
-| 2 | **Dichtbij** (start) | `/(tabs)/index` | kaart van Antwerpen bovenaan met pixelmarkers, daaronder een genummerde lijst (01, 02 …) van dichtstbijzijnde stations; schakelaar **Fiets / Plaats**; zoekveld (naam, straat, nummer); filter "minstens X" | API (stations), locatie |
+| 2 | **Dichtbij** | `/(tabs)/nearby` | kaart van Antwerpen bovenaan met pixelmarkers, daaronder een genummerde lijst (01, 02 …) van dichtstbijzijnde stations; schakelaar **Fiets / Plaats**; zoekveld (naam, straat, nummer); filter "minstens X" | API (stations), locatie |
 | 3 | **Stationdetail** | `/station/[id]` | grote naam, nummer en adres, **pixelraster** (fietsen/plaatsen), grote cijfers, afstand, "laatst bijgewerkt", knop **Route** (opent Apple/Google Maps), ☆ favoriet, check-in-knoppen, alternatief als het leeg of vol is | API (cache), Supabase favourites + checkins |
-| 2b | **Kaart** | `/(tabs)/map` | donkere kaart van Antwerpen met alle stations als pixelmarkers (aantal erin), schakelaar Fiets / Plaats, tik op marker → kaartje met raster en knop naar detail | API (stations), locatie |
+| 2b | **Kaart** (start) | `/(tabs)/index` | donkere kaart van Antwerpen met alle stations als pixelmarkers (aantal erin; neon = 3+, wit = 1–2, outline = 0), je eigen gps-positie live met knop Mijn locatie, schakelaar Fiets / Plaats, tik op marker → kaartje met raster en knop naar detail | API (stations), locatie |
 | 4 | **Favorieten** | `/(tabs)/favourites` | je vaste stations als grote kaarten met live aantallen | API + Supabase favourites |
 | 5 | **Profiel** | `/(tabs)/profile` | voortgang (ritten, X/323 stations), instellingen (standaardmodus, naam), uitloggen | Supabase profiles + checkins |
 
-Navigatie: een **tabbalk** onderaan (Dichtbij · Kaart · Favorieten · Profiel) en de back-gesture voor de detailpagina, zoals mensen dat gewoon zijn.
+Navigatie: een **tabbalk** onderaan (Kaart · Dichtbij · Favorieten · Profiel). De kaart is het startscherm en de back-gesture voor de detailpagina, zoals mensen dat gewoon zijn.
 
 ### User flow
 ```

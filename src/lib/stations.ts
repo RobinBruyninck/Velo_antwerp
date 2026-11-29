@@ -11,6 +11,16 @@ export function unitFor(count: number, mode: Mode): string {
   return count === 1 ? "plaats" : "plaatsen";
 }
 
+/** Availability level for markers: plenty (3+), few (1-2) or none. */
+export type Level = "plenty" | "few" | "none";
+
+export function levelFor(station: Station, mode: Mode): Level {
+  if (!station.isOpen) return "none";
+  const count = countFor(station, mode);
+  if (count === 0) return "none";
+  return count < 3 ? "few" : "plenty";
+}
+
 /** "LEEG" (no bikes) or "VOL" (no free places), or null. */
 export function emptyLabel(station: Station): "LEEG" | "VOL" | null {
   if (station.freeBikes === 0) return "LEEG";

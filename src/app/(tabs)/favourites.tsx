@@ -17,7 +17,7 @@ export default function FavouritesScreen() {
         <Text style={styles.body}>
           Open een station en tik op de ster. Het staat dan hier, met live aantallen.
         </Text>
-        <Button label="Naar de kaart" onPress={() => router.navigate("/map")} />
+        <Button label="Naar de kaart" onPress={() => router.navigate("/")} />
       </View>
     </SafeAreaView>
   );
