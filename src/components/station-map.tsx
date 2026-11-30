@@ -86,12 +86,10 @@ function UserMarker({ coords, heading }: { coords: Coords; heading: number | nul
       rotation={heading ?? 0}
       key={heading === null ? "dot" : "arrow"}
     >
-      {/* Neon dot with a black ring and a neon glow: the one thing you find first on the map. */}
+      {/* A plain neon dot in a soft neon glow: the one thing you find first on the map. */}
       <View style={styles.userHalo} accessibilityLabel="Jouw locatie">
-        <View style={styles.userRing}>
-          <View style={styles.userDot}>
-            {heading === null ? null : <View style={styles.userArrow} />}
-          </View>
+        <View style={styles.userDot}>
+          {heading === null ? null : <View style={styles.userArrow} />}
         </View>
       </View>
     </Marker>
@@ -261,45 +259,34 @@ const styles = StyleSheet.create({
   },
   hitFar: { width: 30, height: 30 },
   userHalo: {
-    width: 60,
-    height: 60,
-    borderRadius: 30,
-    backgroundColor: "rgba(212,255,30,0.4)",
-    borderWidth: 1,
-    borderColor: "rgba(0,0,0,0.2)",
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: "rgba(212,255,30,0.35)",
     alignItems: "center",
     justifyContent: "center",
-  },
-  userRing: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: colors.white,
-    alignItems: "center",
-    justifyContent: "center",
-    shadowColor: colors.black,
-    shadowOpacity: 0.3,
-    shadowRadius: 4,
-    shadowOffset: { width: 0, height: 1 },
   },
   userDot: {
-    width: 26,
-    height: 26,
-    borderRadius: 13,
+    width: 18,
+    height: 18,
+    borderRadius: 9,
     backgroundColor: colors.neon,
-    borderWidth: 3,
-    borderColor: colors.black,
     alignItems: "center",
     justifyContent: "center",
+    // A soft shadow instead of a ring, so the dot still stands out on the light map.
+    shadowColor: colors.black,
+    shadowOpacity: 0.35,
+    shadowRadius: 3,
+    shadowOffset: { width: 0, height: 1 },
   },
-  // During navigation: a black arrow inside the neon dot, turned with your heading.
+  // During navigation: a small black arrow inside the neon dot, turned with your heading.
   userArrow: {
     width: 0,
     height: 0,
-    marginTop: -2,
-    borderLeftWidth: 6,
-    borderRightWidth: 6,
-    borderBottomWidth: 11,
+    marginTop: -1,
+    borderLeftWidth: 4,
+    borderRightWidth: 4,
+    borderBottomWidth: 8,
     borderLeftColor: "transparent",
     borderRightColor: "transparent",
     borderBottomColor: colors.black,
