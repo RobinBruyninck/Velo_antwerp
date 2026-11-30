@@ -19,22 +19,24 @@ type Props = {
 /** One decision per row: how many, how far. */
 export function StationListItem({ station, mode, distance, onPress, highlight }: Props) {
   const count = countFor(station, mode);
-  const other = mode === "bike" ? station.emptySlots : station.freeBikes;
-  const otherUnit = mode === "bike" ? (other === 1 ? "plaats" : "plaatsen") : other === 1 ? "fiets" : "fietsen";
-  const meta = [
-    distance !== undefined ? `${walkMinutes(distance)} min` : null,
-    distance !== undefined ? formatDistance(distance) : null,
-    station.isOpen ? null : "Gesloten",
-  ]
-    .filter(Boolean)
-    .join(" · ");
+  // The number that counts, always with its unit: "7 fietsen" or "3 vrije plaatsen".
+  const what = station.isOpen
+    ? `${count} ${mode === "bike" ? unitFor(count, mode) : count === 1 ? "vrije plaats" : "vrije plaatsen"}`
+    : "Gesloten";
+  // Walking time only when you walk there (to take a bike). Returning one, you cycle.
+  const away =
+    distance === undefined
+      ? null
+      : mode === "bike"
+        ? `${walkMinutes(distance)} min · ${formatDistance(distance)}`
+        : formatDistance(distance);
 
   return (
     <Pressable
       onPress={onPress}
       style={({ pressed }) => [styles.row, pressed && styles.pressed]}
       accessibilityRole="button"
-      accessibilityLabel={`${station.name}, ${count} ${unitFor(count, mode)}${meta ? `, ${meta}` : ""}`}
+      accessibilityLabel={`${station.name}, ${what}${away ? `, ${away}` : ""}`}
     >
       {highlight ? (
         <View style={styles.neon}>
@@ -53,12 +55,9 @@ export function StationListItem({ station, mode, distance, onPress, highlight }:
           {station.name}
         </Text>
         <Text style={styles.meta} numberOfLines={1}>
-          {meta || `N° ${station.number}`}
+          <Text style={[styles.what, count === 0 && styles.whatEmpty]}>{what}</Text>
+          {away ? ` · ${away}` : ""}
         </Text>
-      </View>
-      <View style={styles.right}>
-        <Text style={styles.otherCount}>{other}</Text>
-        <Text style={styles.otherUnit}>{otherUnit}</Text>
       </View>
     </Pressable>
   );
@@ -86,8 +85,7 @@ const styles = StyleSheet.create({
   text: { flex: 1, gap: 2 },
   kicker: { ...type.label, color: colors.black },
   name: { ...type.headline, color: colors.black },
-  meta: { ...type.footnote, color: colors.text2, fontSize: 14 },
-  right: { alignItems: "flex-end", minWidth: 56 },
-  otherCount: { ...type.headline, color: colors.text2 },
-  otherUnit: { ...type.footnote, color: colors.text3 },
+  meta: { ...type.callout, color: colors.text2 },
+  what: { fontWeight: "600", color: colors.black },
+  whatEmpty: { color: colors.text2 },
 });

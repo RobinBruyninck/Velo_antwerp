@@ -192,7 +192,11 @@ Profielknop → voortgang, opgeslagen, instellingen, uitloggen
 
 *(wordt ingevuld na de design review: must / should / could)*
 
-- **Must:**
+- **Must:** duidelijker maken of je een fiets zoekt (nemen) of een plaats zoekt (terugzetten).
+  - Lijst: het cijfer dat telt staat er altijd met eenheid ("7 fietsen", "3 vrije plaatsen"); het andere cijfer is weg uit de rij.
+  - Onder de schakelaar een korte uitleg met icoon: wat de cijfers op de kaart betekenen.
+  - Titels volgen de modus: "Dichtstbij met een fiets", "Vrije plaatsen in de buurt".
+  - Bij terugzetten geen wandeltijd meer (je fietst), enkel de afstand.
 - **Should:**
 - **Could:**
 

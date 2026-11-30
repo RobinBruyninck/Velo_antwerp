@@ -185,7 +185,11 @@ export default function HomeScreen() {
           mode={mode}
           distance={best.distance}
           onPress={() => openStation(best)}
-          highlight={isReal ? "Dichtstbij voor jou" : "Dichtstbij Groenplaats"}
+          highlight={
+            mode === "bike"
+              ? `Dichtstbij met een fiets${isReal ? "" : ", vanaf Groenplaats"}`
+              : `Dichtstbij met een vrije plaats${isReal ? "" : ", vanaf Groenplaats"}`
+          }
         />
       ) : null}
 
@@ -205,7 +209,7 @@ export default function HomeScreen() {
       ) : null}
 
       <SectionTitle right={lastFetched ? `Live · ${formatTime(lastFetched)}` : undefined}>
-        In de buurt
+        {mode === "bike" ? "Fietsen in de buurt" : "Vrije plaatsen in de buurt"}
       </SectionTitle>
       <View style={styles.chips} accessibilityRole="radiogroup">
         {MIN_FILTERS.map((f) => {
