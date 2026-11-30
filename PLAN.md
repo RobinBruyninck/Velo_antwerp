@@ -1,7 +1,7 @@
 # PLAN.md · **Velo Antwerpen**
 
 Minor Visual Code · AP · Robin Bruyninckx · opdracht 2 (MONO-02)
-Status: **fase 3, bouwen**. Kaart met zwevende kaartjes en een tabbalk, navigatie in de app (Mapbox), login (e-mail + Google), favorieten, ritten en check-ins staan. Onboarding volgt.
+Status: **fase 3, bouwen**. Kaart met zwevende kaartjes en een tabbalk, navigatie in de app (Mapbox), login (e-mail + Google), favorieten, ritten en check-ins staan. Onboarding staat.
 
 ---
 
@@ -87,7 +87,7 @@ Capaciteit per station = `free_bikes + empty_slots`, tussen 11 en 36 plaatsen. D
 
 | # | Scherm | Route | Inhoud | API / Supabase |
 |---|---|---|---|---|
-| 0 | **Onboarding** (first open, volgt) | `/onboarding` | 3 schermen: wat de app doet, wat de bolletjes betekenen, toestemming voor je locatie | — |
+| 0 | **Onboarding** (eerste keer openen) | `/onboarding` | 3 swipebare schermen met een foto van Antwerpen: wat de app doet, wat de bolletjes betekenen, je locatie (**Locatie toestaan** / Niet nu). Pas dan vraagt iOS om toestemming. Overslaan springt naar het locatiescherm. Onthouden op de telefoon (AsyncStorage), opnieuw te bekijken via Meer | — |
 | 1 | **Login** | `/login` | zwart-witfoto van de kathedraal met pixelrand, e-mail + wachtwoord, Log in / Account maken, Doorgaan met Google | Supabase Auth |
 | 2 | **Kaart** (tab, start) | `/` | lichte, ontkleurde kaart met alle stations als bolletjes; zwevende zoekbalk bovenaan; daaronder rit-balk, meldingen en knop Mijn locatie; één zwevend kaartje boven de tabbalk | API |
 | 2a | ↳ Kaartje: in de buurt | (in `/`) | swipebare kaartjes met de 8 dichtstbijzijnde stations (met fietsen, of tijdens een rit met vrije plaatsen); het eerste is de beste keuze (neon label); swipen zet het station in neon op de kaart, tikken opent het | API (cache) |
@@ -216,6 +216,6 @@ Tabbalk → Kaart · Rit · Profiel · Help · Meer (uitloggen staat onder Meer)
 ## 12. Volgende stap
 
 1. Herontwerp 2 testen op de iPhone (kaartjes swipen, station openen, zoeken, tabbalk) en bijsturen.
-2. Onboarding (3 schermen) bij de eerste keer openen.
+2. Onboarding testen op de iPhone (Meer → Intro opnieuw bekijken).
 3. Google-login afwerken: test users (wacht op antwoord leerkracht).
 4. Navigatie buiten testen met een Mapbox-token: met de fiets, afwijken, aankomen, en een bestemming (fiets nemen → fietsen → fiets zetten).

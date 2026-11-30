@@ -9,6 +9,7 @@ import { AuthProvider, useAuth } from "@/providers/auth-provider";
 import { LocationProvider } from "@/providers/location-provider";
 import { RideProvider } from "@/providers/ride-provider";
 import { NavigationProvider } from "@/providers/navigation-provider";
+import { OnboardingProvider, useOnboarding } from "@/providers/onboarding-provider";
 import { SelectionProvider } from "@/providers/selection-provider";
 import { StationsProvider } from "@/providers/stations-provider";
 import { UserDataProvider } from "@/providers/user-data-provider";
@@ -17,7 +18,8 @@ SplashScreen.preventAutoHideAsync();
 
 function RootStack() {
   const { session, guest, loading } = useAuth();
-  const ready = !loading;
+  const onboarding = useOnboarding();
+  const ready = !loading && onboarding.ready;
 
   useEffect(() => {
     if (ready) SplashScreen.hideAsync();
@@ -26,6 +28,8 @@ function RootStack() {
   if (!ready) return null;
 
   const signedIn = Boolean(session) || guest;
+  // First open: three intro screens, then login, then the app.
+  const intro = !onboarding.done;
 
   return (
     <Stack
@@ -34,11 +38,14 @@ function RootStack() {
         contentStyle: { backgroundColor: colors.white },
       }}
     >
-      <Stack.Protected guard={signedIn}>
+      <Stack.Protected guard={intro}>
+        <Stack.Screen name="onboarding" />
+      </Stack.Protected>
+      <Stack.Protected guard={!intro && signedIn}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="credits" />
       </Stack.Protected>
-      <Stack.Protected guard={!signedIn}>
+      <Stack.Protected guard={!intro && !signedIn}>
         <Stack.Screen name="login" />
       </Stack.Protected>
     </Stack>
@@ -48,22 +55,24 @@ function RootStack() {
 export default function RootLayout() {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
-      <AuthProvider>
-        <StationsProvider>
-          <LocationProvider>
-            <UserDataProvider>
-              <RideProvider>
-                <SelectionProvider>
-                  <NavigationProvider>
-                    <StatusBar style="dark" />
-                    <RootStack />
-                  </NavigationProvider>
-                </SelectionProvider>
-              </RideProvider>
-            </UserDataProvider>
-          </LocationProvider>
-        </StationsProvider>
-      </AuthProvider>
+      <OnboardingProvider>
+        <AuthProvider>
+          <StationsProvider>
+            <LocationProvider>
+              <UserDataProvider>
+                <RideProvider>
+                  <SelectionProvider>
+                    <NavigationProvider>
+                      <StatusBar style="dark" />
+                      <RootStack />
+                    </NavigationProvider>
+                  </SelectionProvider>
+                </RideProvider>
+              </UserDataProvider>
+            </LocationProvider>
+          </StationsProvider>
+        </AuthProvider>
+      </OnboardingProvider>
     </GestureHandlerRootView>
   );
 }

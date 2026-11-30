@@ -28,33 +28,39 @@ export function LocationProvider({ children }: { children: ReactNode }) {
   const [denied, setDenied] = useState(false);
   const watcher = useRef<Location.LocationSubscription | null>(null);
 
-  const request = useCallback(() => {
-    Location.requestForegroundPermissionsAsync()
-      .then(async ({ status }) => {
-        if (status !== "granted") {
-          setDenied(true);
-          return;
-        }
-        setDenied(false);
-        if (watcher.current) return;
-        watcher.current = await Location.watchPositionAsync(
-          { accuracy: Location.Accuracy.High, distanceInterval: 10 },
-          (pos) => {
-            setCoords({ latitude: pos.coords.latitude, longitude: pos.coords.longitude });
-            setIsReal(true);
-          },
-        );
-      })
-      .catch(() => setDenied(true));
+  const follow = useCallback(async (status: Location.PermissionStatus) => {
+    if (status !== "granted") {
+      setDenied(true);
+      return;
+    }
+    setDenied(false);
+    if (watcher.current) return;
+    watcher.current = await Location.watchPositionAsync(
+      { accuracy: Location.Accuracy.High, distanceInterval: 10 },
+      (pos) => {
+        setCoords({ latitude: pos.coords.latitude, longitude: pos.coords.longitude });
+        setIsReal(true);
+      },
+    );
   }, []);
 
+  /** Ask iOS for permission (shows the system dialog once), then follow the GPS. */
+  const request = useCallback(() => {
+    Location.requestForegroundPermissionsAsync()
+      .then(({ status }) => follow(status))
+      .catch(() => setDenied(true));
+  }, [follow]);
+
+  // On start only check: the onboarding explains why before iOS asks.
   useEffect(() => {
-    request();
+    Location.getForegroundPermissionsAsync()
+      .then(({ status }) => follow(status))
+      .catch(() => setDenied(true));
     return () => {
       watcher.current?.remove();
       watcher.current = null;
     };
-  }, [request]);
+  }, [follow]);
 
   return (
     <LocationContext.Provider value={{ coords, isReal, denied, request }}>

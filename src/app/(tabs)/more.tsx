@@ -10,6 +10,7 @@ import { ScreenHeader } from "@/components/screen-header";
 import { colors, radius, space, TOUCH, type } from "@/constants/theme";
 import { tick } from "@/lib/haptics";
 import { useAuth } from "@/providers/auth-provider";
+import { useOnboarding } from "@/providers/onboarding-provider";
 
 function Row({
   icon,
@@ -46,6 +47,7 @@ function Row({
 /** Meer tab: account, sources and credits, about the app. */
 export default function MoreScreen() {
   const { session, guest, signOut } = useAuth();
+  const { restart } = useOnboarding();
   const version = Constants.expoConfig?.version ?? "";
 
   return (
@@ -68,6 +70,12 @@ export default function MoreScreen() {
               label="Credits en bronnen"
               detail="Data, routes en foto's"
               onPress={() => router.push("/credits" as Href)}
+            />
+            <Row
+              icon="sparkles"
+              label="Intro opnieuw bekijken"
+              detail="De drie startschermen"
+              onPress={restart}
             />
             <Row
               icon="safari"
