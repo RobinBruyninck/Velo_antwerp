@@ -6,6 +6,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { Button } from "@/components/button";
+import { PassStatus } from "@/components/pass-status";
 import { ScreenHeader } from "@/components/screen-header";
 import { colors, radius, space, TOUCH, type } from "@/constants/theme";
 import { tick } from "@/lib/haptics";
@@ -60,6 +61,13 @@ export default function MoreScreen() {
           <Text style={[styles.account, styles.pad]}>
             {session?.user.email ?? (guest ? "Je gebruikt de app zonder account." : "")}
           </Text>
+        </View>
+
+        <View style={styles.group}>
+          <Text style={styles.groupLabel}>Abonnement</Text>
+          <View style={styles.pad}>
+            <PassStatus />
+          </View>
         </View>
 
         <View style={styles.group}>

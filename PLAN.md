@@ -101,6 +101,7 @@ Capaciteit per station = `free_bikes + empty_slots`, tussen 11 en 36 plaatsen. D
 | 3b | **Rit** (tab) | `/ride` | lopende rit met timer en Fiets zetten, of Fiets nemen; stations dichtbij (tik = toon op kaart); samenvatting na de rit | checkins + API (cache) |
 | 3c | **Help** (tab) | `/help` | neon kaart **Bel Velo** (03 206 50 30) bovenaan; categorieën die openklappen: defecte fiets, beschadigd station, fiets nemen of terugzetten, Velo-kaart verloren, de app gebruiken, andere vraag (bellen, mailen, website). Contactgegevens uit antwoorden van Velo zelf; geen procedures verzonnen die niet te controleren zijn | — |
 | 3d | **Meer** (tab) | `/more` | account, credits en bronnen, Velo Antwerpen, over de app, uitloggen | — |
+| 4b | **Pas kopen** (vanuit Rit en Meer) | `/passes` | Dagpas € 5 (24 uur), Weekpas € 12 (7 dagen), Jaarkaart € 58 (1 jaar), prijs per dag, betalen (fictief, niets wordt betaald), geldige pas in neon met einddatum. Bewaard op de telefoon (AsyncStorage) | — |
 | 4 | **Credits** (vanuit Meer) | `/credits` | bron van de data, fotografen en licenties, letter | — |
 
 **Kaartjes:** `FloatingCard` (wit, 20 pt hoeken, één schaduw, komt van onder in beeld) en `StationCarousel` (horizontaal swipen, één station per kaartje).

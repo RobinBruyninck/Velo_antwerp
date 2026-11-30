@@ -2,6 +2,7 @@ import { router } from "expo-router";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { PassStatus } from "@/components/pass-status";
 import { RideContent } from "@/components/ride";
 import { ScreenHeader } from "@/components/screen-header";
 import { colors, space } from "@/constants/theme";
@@ -23,7 +24,8 @@ export default function RideScreen() {
     <SafeAreaView style={styles.container} edges={["top"]}>
       <ScrollView contentContainerStyle={styles.content} contentInsetAdjustmentBehavior="automatic">
         <ScreenHeader title="Rit" back={false} />
-        <View style={styles.pad}>
+        <View style={[styles.pad, styles.stack]}>
+          <PassStatus />
           <RideContent onOpenStation={showOnMap} />
         </View>
       </ScrollView>
@@ -35,4 +37,5 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.white },
   content: { paddingBottom: space.xxl, gap: space.s },
   pad: { paddingHorizontal: space.l },
+  stack: { gap: space.l },
 });
