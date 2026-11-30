@@ -86,8 +86,13 @@ function UserMarker({ coords, heading }: { coords: Coords; heading: number | nul
       rotation={heading ?? 0}
       key={heading === null ? "dot" : "arrow"}
     >
-      <View style={styles.userHalo}>
-        {heading === null ? <View style={styles.userDot} /> : <View style={styles.userArrow} />}
+      {/* Neon dot with a black ring and a neon glow: the one thing you find first on the map. */}
+      <View style={styles.userHalo} accessibilityLabel="Jouw locatie">
+        <View style={styles.userRing}>
+          <View style={styles.userDot}>
+            {heading === null ? null : <View style={styles.userArrow} />}
+          </View>
+        </View>
       </View>
     </Marker>
   );
@@ -256,27 +261,45 @@ const styles = StyleSheet.create({
   },
   hitFar: { width: 30, height: 30 },
   userHalo: {
-    width: 30,
-    height: 30,
-    borderRadius: 15,
-    backgroundColor: "rgba(0,0,0,0.12)",
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    backgroundColor: "rgba(212,255,30,0.4)",
+    borderWidth: 1,
+    borderColor: "rgba(0,0,0,0.2)",
     alignItems: "center",
     justifyContent: "center",
   },
-  userDot: {
-    width: 16,
-    height: 16,
-    borderRadius: 8,
-    backgroundColor: colors.black,
-    borderWidth: 3,
-    borderColor: colors.white,
+  userRing: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: colors.white,
+    alignItems: "center",
+    justifyContent: "center",
+    shadowColor: colors.black,
+    shadowOpacity: 0.3,
+    shadowRadius: 4,
+    shadowOffset: { width: 0, height: 1 },
   },
+  userDot: {
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    backgroundColor: colors.neon,
+    borderWidth: 3,
+    borderColor: colors.black,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  // During navigation: a black arrow inside the neon dot, turned with your heading.
   userArrow: {
     width: 0,
     height: 0,
-    borderLeftWidth: 8,
-    borderRightWidth: 8,
-    borderBottomWidth: 18,
+    marginTop: -2,
+    borderLeftWidth: 6,
+    borderRightWidth: 6,
+    borderBottomWidth: 11,
     borderLeftColor: "transparent",
     borderRightColor: "transparent",
     borderBottomColor: colors.black,
