@@ -192,7 +192,8 @@ export function StationMap({
   useEffect(() => {
     if (followLat === undefined || followLng === undefined) {
       // Navigation ended: turn the map back to north up.
-      if (wasFollowing.current) mapRef.current?.animateCamera({ heading: 0 }, { duration: 400 });
+      if (wasFollowing.current)
+        mapRef.current?.animateCamera({ heading: 0, pitch: 0 }, { duration: 400 });
       wasFollowing.current = false;
       return;
     }
@@ -201,8 +202,9 @@ export function StationMap({
       {
         center: { latitude: followLat, longitude: followLng },
         heading: followHeading ?? undefined,
-        pitch: 0,
-        zoom: 17,
+        // Tilted and close, like a navigation screen: you see the street ahead of you.
+        pitch: 45,
+        zoom: 17.5,
       },
       { duration: 600 },
     );
@@ -221,7 +223,8 @@ export function StationMap({
       showsCompass={false}
       showsScale={false}
       toolbarEnabled={false}
-      pitchEnabled={false}
+      // iOS ignores the camera tilt when pitch is off: allow it only while navigating.
+      pitchEnabled={Boolean(follow)}
       onRegionChangeComplete={(r: Region) => setFar(r.latitudeDelta > FAR_FROM)}
       onPress={(e) => {
         // iOS also fires the map press when a marker is tapped.
@@ -235,7 +238,7 @@ export function StationMap({
           <Polyline
             coordinates={route}
             strokeColor={colors.white}
-            strokeWidth={10}
+            strokeWidth={14}
             lineCap="round"
             lineJoin="round"
             zIndex={4}
@@ -243,7 +246,7 @@ export function StationMap({
           <Polyline
             coordinates={route}
             strokeColor={colors.black}
-            strokeWidth={6}
+            strokeWidth={9}
             lineCap="round"
             lineJoin="round"
             zIndex={5}
@@ -251,7 +254,8 @@ export function StationMap({
         </>
       ) : null}
 
-      {stations.map((s) => (
+      {/* With a route on screen only the destination stays: nothing else to look at. */}
+      {(route ? stations.filter((s) => s.id === selectedId) : stations).map((s) => (
         <StationMarker
           key={s.id}
           station={s}

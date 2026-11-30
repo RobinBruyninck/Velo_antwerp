@@ -54,6 +54,7 @@ function DestinationCounts({ bikes, slots }: { bikes: number; slots: number }) {
 /** Draggable header of the sheet while a route is shown. */
 export function NavHeader({ nav }: { nav: Exclude<NavState, { phase: "idle" }> }) {
   const { stop, done } = useNav();
+  const how = nav.profile === "walking" ? "te voet" : "met de fiets";
   const title =
     nav.phase === "arrived"
       ? "Je bent er"
@@ -65,15 +66,26 @@ export function NavHeader({ nav }: { nav: Exclude<NavState, { phase: "idle" }> }
       ? `Naar ${nav.destination.name}`
       : nav.phase === "arrived"
         ? nav.destination.name
-        : nav.profile === "walking"
-          ? "Te voet"
-          : "Met de fiets";
+        : null;
   return (
     <View style={styles.header}>
       <View style={styles.headerText}>
-        <Text style={styles.headerSub} numberOfLines={1}>
-          {sub}
-        </Text>
+        {nav.phase === "active" ? (
+          // Unmistakable: you are on a route now.
+          <View style={styles.onRoute}>
+            <SymbolView
+              name={nav.profile === "walking" ? "figure.walk" : "bicycle"}
+              tintColor={colors.black}
+              size={16}
+              weight="bold"
+            />
+            <Text style={styles.onRouteText}>Onderweg {how}</Text>
+          </View>
+        ) : (
+          <Text style={styles.headerSub} numberOfLines={1}>
+            {sub}
+          </Text>
+        )}
         <Text style={styles.headerTitle} numberOfLines={1} accessibilityRole="header">
           {title}
         </Text>
@@ -295,6 +307,18 @@ const styles = StyleSheet.create({
   },
   headerText: { flex: 1 },
   headerSub: { ...type.footnote, color: colors.text2 },
+  onRoute: {
+    flexDirection: "row",
+    alignItems: "center",
+    alignSelf: "flex-start",
+    gap: 6,
+    paddingHorizontal: space.s + 2,
+    paddingVertical: space.xs,
+    marginBottom: space.xs,
+    borderRadius: radius.s,
+    backgroundColor: colors.neon,
+  },
+  onRouteText: { ...type.headline, color: colors.black },
   headerTitle: { ...type.title2, color: colors.black },
 
   panel: { paddingHorizontal: space.l, gap: space.l },
