@@ -1,6 +1,7 @@
+import { router, type Href } from "expo-router";
 import { SymbolView, type SFSymbol } from "expo-symbols";
 import * as WebBrowser from "expo-web-browser";
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import Animated, { FadeIn } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -10,6 +11,7 @@ import { ScreenHeader } from "@/components/screen-header";
 import { StatusDot } from "@/components/status-dot";
 import { colors, radius, space, TOUCH, type } from "@/constants/theme";
 import { tick } from "@/lib/haptics";
+import { euro, PASSES } from "@/lib/passes";
 import type { Status } from "@/lib/stations";
 
 /** Velo Antwerpen customer service, as given in Velo's own replies to customers. */
@@ -17,277 +19,238 @@ const PHONE_LABEL = "03 206 50 30";
 const PHONE_URL = "tel:+3232065030";
 const MAIL = "info@velo-antwerpen.be";
 
-function call() {
-  Linking.openURL(PHONE_URL).catch(() => {});
-}
-function mail() {
-  Linking.openURL(`mailto:${MAIL}`).catch(() => {});
-}
+const call = () => Linking.openURL(PHONE_URL).catch(() => {});
+const mail = () => Linking.openURL(`mailto:${MAIL}`).catch(() => {});
 
-/** Numbered steps with neon numbers. */
-function Steps({ items }: { items: string[] }) {
-  return (
-    <View style={styles.steps}>
-      {items.map((item, i) => (
-        <View key={item} style={styles.step}>
-          <View style={styles.number}>
-            <Text style={styles.numberText}>{i + 1}</Text>
-          </View>
-          <Text style={styles.body}>{item}</Text>
-        </View>
-      ))}
-    </View>
-  );
-}
+/** One tip: an icon and one short line. With `onPress` it is a tappable action. */
+type Tip = { icon: SFSymbol; text: string; onPress?: () => void };
+type Topic = {
+  id: string;
+  icon: SFSymbol;
+  title: string;
+  tips: Tip[];
+  dots?: boolean;
+  shop?: boolean;
+};
 
-function CallButtons({ withMail = false }: { withMail?: boolean }) {
-  return (
-    <View style={styles.actions}>
-      <Button label={`Bel ${PHONE_LABEL}`} icon="phone.fill" onPress={call} />
-      {withMail ? (
-        <Button label="Mail Velo" icon="envelope.fill" variant="secondary" onPress={mail} />
-      ) : null}
-    </View>
-  );
-}
+const callTip = (text: string): Tip => ({ icon: "phone.fill", text, onPress: call });
 
-const DOTS: { status: Status; selected?: boolean; text: string }[] = [
-  { status: "ok", text: "Fietsen en vrije plaatsen" },
-  { status: "empty", text: "Leeg: geen fietsen" },
-  { status: "full", text: "Vol: geen vrije plaats" },
-  { status: "closed", text: "Gesloten" },
-  { status: "ok", selected: true, text: "Het station dat je bekijkt" },
+const TOPICS: Topic[] = [
+  {
+    id: "defect",
+    icon: "wrench.and.screwdriver.fill",
+    title: "Defecte fiets",
+    tips: [
+      { icon: "arrow.uturn.left", text: "Zet hem terug en neem een andere" },
+      { icon: "number", text: "Onthoud het nummer op de fiets" },
+      { icon: "exclamationmark.triangle.fill", text: "Je rit loopt tot hij in een station staat" },
+      callTip("Meld het defect aan Velo"),
+    ],
+  },
+  {
+    id: "station",
+    icon: "exclamationmark.triangle.fill",
+    title: "Station kapot",
+    tips: [
+      { icon: "lock.open.fill", text: "Probeer een ander slot" },
+      { icon: "display", text: "Kijk op het scherm of je rit stopte" },
+      { icon: "map.fill", text: "Kies een ander station op de kaart" },
+      callTip("Meld het met het nummer (N°)"),
+    ],
+  },
+  {
+    id: "ride",
+    icon: "bicycle",
+    title: "Nemen en terugzetten",
+    tips: [
+      { icon: "creditcard.fill", text: "Ontgrendel met je Velo-kaart of -app" },
+      { icon: "hand.tap.fill", text: "Tik hier op Fiets nemen: je timer loopt" },
+      { icon: "timer", text: "Tot 30 minuten is inbegrepen" },
+      { icon: "lock.fill", text: "Klik hem vast en check het scherm" },
+      { icon: "parkingsign", text: "Vol? De kaart toont vrije plaatsen" },
+    ],
+  },
+  {
+    id: "card",
+    icon: "creditcard.fill",
+    title: "Kaart verloren",
+    tips: [
+      callTip("Bel Velo om je kaart te blokkeren"),
+      { icon: "plus.rectangle.fill", text: "Vraag meteen een nieuwe kaart" },
+    ],
+  },
+  {
+    id: "app",
+    icon: "iphone",
+    title: "De app",
+    dots: true,
+    tips: [
+      { icon: "location.north.line.fill", text: "De neon pijl wijst de weg" },
+      { icon: "speaker.wave.2.fill", text: "Een stem zegt waar je afslaat" },
+      { icon: "magnifyingglass", text: "Zoek een adres in de zoekbalk" },
+      { icon: "gyroscope", text: "Kompas fout? Beweeg je telefoon in een 8" },
+    ],
+  },
+  {
+    id: "pass",
+    icon: "ticket.fill",
+    title: "Abonnement",
+    shop: true,
+    tips: PASSES.map((p) => ({
+      icon: p.icon,
+      text: `${p.name}: ${euro(p.price)} voor ${p.duration}`,
+    })),
+  },
 ];
 
-type Topic = { id: string; icon: SFSymbol; title: string; sub: string; body: ReactNode };
+const DOTS: { status: Status; text: string }[] = [
+  { status: "ok", text: "Fietsen en plaatsen" },
+  { status: "empty", text: "Leeg" },
+  { status: "full", text: "Vol" },
+];
 
-/** Built when the screen renders, after the styles below exist. */
-function getTopics(): Topic[] {
-  return [
-    {
-      id: "defect",
-      icon: "wrench.and.screwdriver.fill",
-      title: "Defecte fiets",
-      sub: "Lekke band, remmen, ketting",
-      body: (
-        <>
-          <Steps
-            items={[
-              "Merk je het voor je vertrekt? Zet de fiets meteen terug in het slot en neem een andere.",
-              "Meld het defect aan de klantendienst. Geef het station en het nummer op de fiets.",
-              "Onderweg kapot? Bel de klantendienst. Laat de fiets niet achter: zolang hij niet in een station zit, loopt je rit verder.",
-            ]}
-          />
-          <CallButtons />
-        </>
-      ),
+const CONTACT: { icon: SFSymbol; label: string; onPress: () => void }[] = [
+  { icon: "phone.fill", label: "Bellen", onPress: call },
+  { icon: "envelope.fill", label: "Mailen", onPress: mail },
+  {
+    icon: "safari.fill",
+    label: "Website",
+    onPress: () => {
+      WebBrowser.openBrowserAsync("https://www.velo-antwerpen.be").catch(() => {});
     },
-    {
-      id: "station",
-      icon: "exclamationmark.triangle.fill",
-      title: "Beschadigd station",
-      sub: "Slot of scherm werkt niet",
-      body: (
-        <>
-          <Steps
-            items={[
-              "Lukt terugzetten niet? Probeer een ander slot in hetzelfde station.",
-              "Kijk op het scherm van het station of je rit echt gestopt is.",
-              "Werkt het station niet? Kies op de kaart een station in de buurt met een vrije plaats.",
-              "Meld het meteen, met het stationsnummer. Dat staat in de app bij N°.",
-            ]}
-          />
-          <CallButtons />
-        </>
-      ),
-    },
-    {
-      id: "ride",
-      icon: "bicycle",
-      title: "Fiets nemen of terugzetten",
-      sub: "Stappen, rittijd, station vol",
-      body: (
-        <>
-          <Steps
-            items={[
-              "Neem een fiets met je Velo-kaart of de officiële Velo-app. Tik in deze app op Fiets nemen, dan loopt je timer.",
-              "Ritten tot 30 minuten zijn inbegrepen. Langer kost extra.",
-              "Zet de fiets stevig in een slot en kijk op het scherm van het station of je rit gestopt is. Tik daarna in de app op Fiets zetten.",
-              "Station vol? Tijdens je rit toont de kaart de stations met een vrije plaats, de dichtste eerst.",
-            ]}
-          />
-        </>
-      ),
-    },
-    {
-      id: "card",
-      icon: "creditcard.fill",
-      title: "Velo-kaart verloren",
-      sub: "Kaart kwijt of gestolen",
-      body: (
-        <>
-          <Steps
-            items={[
-              "Bel meteen de klantendienst, zodat niemand anders met je kaart een fiets kan nemen.",
-              "Vraag daar hoe je een nieuwe kaart krijgt.",
-            ]}
-          />
-          <CallButtons />
-        </>
-      ),
-    },
-    {
-      id: "app",
-      icon: "iphone",
-      title: "De app gebruiken",
-      sub: "Bolletjes, rit, navigeren, adres",
-      body: (
-        <>
-          <Text style={styles.subhead}>De bolletjes</Text>
-          <View style={styles.dots}>
-            {DOTS.map((d) => (
-              <View key={d.text} style={styles.dotRow}>
-                <View style={styles.dotBox}>
-                  <StatusDot status={d.status} size={20} selected={d.selected} />
-                </View>
-                <Text style={styles.body}>{d.text}</Text>
-              </View>
-            ))}
-            <View style={styles.dotRow}>
-              <View style={styles.dotBox}>
-                <View style={styles.you} />
-              </View>
-              <Text style={styles.body}>Jij</Text>
-            </View>
-          </View>
-          <Text style={styles.subhead}>Navigeren</Text>
-          <Steps
-            items={[
-              "Tik op een station en dan op de routeknop met de afstand.",
-              "Tik op Start. De kaart draait mee en een stem zegt waar je afslaat.",
-              "Sta je nog niet op de route? De neon pijl bovenaan wijst de juiste kant op.",
-            ]}
-          />
-          <Text style={styles.subhead}>Naar een adres</Text>
-          <Steps
-            items={[
-              "Typ een adres in de zoekbalk op de kaart.",
-              "Je ziet waar je een fiets neemt en in welk station je hem zet.",
-            ]}
-          />
-          <Text style={styles.note}>
-            Wijst het kompas verkeerd? Beweeg je telefoon een paar keer in de vorm van een 8.
-          </Text>
-        </>
-      ),
-    },
-    {
-      id: "other",
-      icon: "questionmark.bubble.fill",
-      title: "Andere vraag",
-      sub: "Abonnement, facturen, iets anders",
-      body: (
-        <>
-          <Text style={styles.body}>
-            Voor je abonnement, een factuur of een andere vraag helpt de klantendienst van Velo je
-            verder.
-          </Text>
-          <CallButtons withMail />
-          <Button
-            label="Naar velo-antwerpen.be"
-            icon="safari"
-            variant="secondary"
-            onPress={() => WebBrowser.openBrowserAsync("https://www.velo-antwerpen.be")}
-          />
-        </>
-      ),
-    },
-  ];
+  },
+];
+
+function TipRow({ tip }: { tip: Tip }) {
+  const action = Boolean(tip.onPress);
+  const content = (
+    <>
+      <View style={[styles.tipIcon, action && styles.tipIconAction]}>
+        <SymbolView
+          name={tip.icon}
+          tintColor={action ? colors.neon : colors.black}
+          size={16}
+          weight="semibold"
+        />
+      </View>
+      <Text style={[styles.tipText, action && styles.tipTextAction]}>{tip.text}</Text>
+      {action ? (
+        <SymbolView name="chevron.right" tintColor={colors.black} size={13} weight="semibold" />
+      ) : null}
+    </>
+  );
+  return tip.onPress ? (
+    <Pressable
+      onPress={tip.onPress}
+      style={({ pressed }) => [styles.tip, pressed && styles.pressed]}
+      accessibilityRole="button"
+      accessibilityHint={`Belt ${PHONE_LABEL}`}
+    >
+      {content}
+    </Pressable>
+  ) : (
+    <View style={styles.tip}>{content}</View>
+  );
 }
 
-/** Help tab: call Velo at the top, then one row per kind of problem that opens in place. */
+/** Help tab: six tiles; tap one for short tips with icons. Contact Velo at the bottom. */
 export default function HelpScreen() {
   const [open, setOpen] = useState<string | null>(null);
+  const topic = TOPICS.find((t) => t.id === open);
 
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>
       <ScrollView contentContainerStyle={styles.content} contentInsetAdjustmentBehavior="automatic">
         <ScreenHeader title="Help" back={false} />
 
-        <View style={[styles.callCard, styles.margin]}>
-          <View style={styles.callTop}>
-            <SymbolView name="phone.fill" tintColor={colors.black} size={20} weight="bold" />
-            <Text style={styles.callTitle}>Bel Velo</Text>
-          </View>
-          <Text style={styles.callNumber}>{PHONE_LABEL}</Text>
-          <Text style={styles.callText}>
-            {"Klantendienst van Velo Antwerpen. 's Nachts kan je een bericht inspreken."}
-          </Text>
-          <Pressable
-            onPress={call}
-            style={({ pressed }) => [styles.callButton, pressed && styles.pressed]}
-            accessibilityRole="button"
-            accessibilityLabel={`Bel Velo, ${PHONE_LABEL}`}
-          >
-            <Text style={styles.callButtonText}>Bellen</Text>
-          </Pressable>
-        </View>
-
-        <View>
-          <View style={[styles.sectionHead, styles.margin]}>
-            <View style={styles.tick} />
-            <Text style={styles.sectionTitle} accessibilityRole="header">
-              Waarmee kunnen we helpen?
-            </Text>
-          </View>
-          <View style={styles.list}>
-            {getTopics().map((t) => {
-              const isOpen = open === t.id;
-              return (
-                <View key={t.id} style={styles.topic}>
-                  <Pressable
-                    onPress={() => {
-                      tick();
-                      setOpen(isOpen ? null : t.id);
-                    }}
-                    style={({ pressed }) => [styles.topicRow, pressed && styles.rowPressed]}
-                    accessibilityRole="button"
-                    accessibilityState={{ expanded: isOpen }}
-                    accessibilityLabel={`${t.title}, ${t.sub}`}
-                  >
-                    <View style={styles.topicIcon}>
-                      <SymbolView
-                        name={t.icon}
-                        tintColor={colors.black}
-                        size={18}
-                        weight="semibold"
-                      />
-                    </View>
-                    <View style={styles.flex}>
-                      <Text style={styles.topicTitle}>{t.title}</Text>
-                      <Text style={styles.topicSub}>{t.sub}</Text>
-                    </View>
-                    <SymbolView
-                      name={isOpen ? "chevron.up" : "chevron.down"}
-                      tintColor={colors.text2}
-                      size={14}
-                      weight="semibold"
-                    />
-                  </Pressable>
-                  {isOpen ? (
-                    <Animated.View entering={FadeIn.duration(180)} style={styles.topicBody}>
-                      {t.body}
-                    </Animated.View>
-                  ) : null}
+        <View style={styles.grid}>
+          {TOPICS.map((t) => {
+            const selected = t.id === open;
+            return (
+              <Pressable
+                key={t.id}
+                onPress={() => {
+                  tick();
+                  setOpen(selected ? null : t.id);
+                }}
+                style={({ pressed }) => [
+                  styles.tile,
+                  selected && styles.tileOn,
+                  pressed && styles.pressed,
+                ]}
+                accessibilityRole="button"
+                accessibilityState={{ expanded: selected }}
+              >
+                <View style={[styles.tileIcon, selected && styles.tileIconOn]}>
+                  <SymbolView
+                    name={t.icon}
+                    tintColor={selected ? colors.neon : colors.black}
+                    size={24}
+                    weight="semibold"
+                  />
                 </View>
-              );
-            })}
-          </View>
+                <Text style={styles.tileTitle} numberOfLines={2}>
+                  {t.title}
+                </Text>
+              </Pressable>
+            );
+          })}
         </View>
 
-        <Text style={[styles.note, styles.margin]}>
-          {`Velo Antwerpen · ${PHONE_LABEL} · ${MAIL}\nDeze app is een schoolproject, niet de officiële Velo-app. De aantallen komen live van citybik.es.`}
-        </Text>
+        {topic ? (
+          <Animated.View key={topic.id} entering={FadeIn.duration(180)} style={styles.detail}>
+            <Text style={styles.detailTitle} accessibilityRole="header">
+              {topic.title}
+            </Text>
+            {topic.dots ? (
+              <View style={styles.dots}>
+                {DOTS.map((d) => (
+                  <View key={d.text} style={styles.dot}>
+                    <StatusDot status={d.status} size={20} />
+                    <Text style={styles.dotText}>{d.text}</Text>
+                  </View>
+                ))}
+              </View>
+            ) : null}
+            {topic.tips.map((tip) => (
+              <TipRow key={tip.text} tip={tip} />
+            ))}
+            {topic.shop ? (
+              <Button
+                label="Pas kopen"
+                icon="ticket.fill"
+                onPress={() => router.push("/passes" as Href)}
+              />
+            ) : null}
+          </Animated.View>
+        ) : (
+          <Text style={[styles.hint, styles.margin]}>Tik op een onderwerp.</Text>
+        )}
+
+        {/* Contact, compact: call, mail, website. */}
+        <View style={[styles.contact, styles.margin]}>
+          <Text style={styles.contactTitle}>Velo bereiken</Text>
+          <View style={styles.contactRow}>
+            {CONTACT.map((c) => (
+              <Pressable
+                key={c.label}
+                onPress={() => {
+                  tick();
+                  c.onPress();
+                }}
+                style={({ pressed }) => [styles.contactButton, pressed && styles.pressed]}
+                accessibilityRole="button"
+                accessibilityLabel={c.label === "Bellen" ? `Bel Velo, ${PHONE_LABEL}` : c.label}
+              >
+                <SymbolView name={c.icon} tintColor={colors.black} size={20} weight="semibold" />
+                <Text style={styles.contactLabel}>{c.label}</Text>
+              </Pressable>
+            ))}
+          </View>
+          <Text style={styles.note}>{`${PHONE_LABEL} · ${MAIL}`}</Text>
+        </View>
+
+        <Text style={[styles.note, styles.margin]}>Schoolproject, niet de officiële Velo-app.</Text>
       </ScrollView>
     </SafeAreaView>
   );
@@ -296,82 +259,68 @@ export default function HelpScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.white },
   content: { paddingBottom: space.xxl, gap: space.xl },
-  flex: { flex: 1 },
   margin: { marginHorizontal: space.l },
   pressed: { opacity: 0.85 },
-  body: { ...type.body, color: colors.black, flex: 1 },
+  hint: { ...type.callout, color: colors.text2 },
   note: { ...type.footnote, color: colors.text2 },
-  subhead: { ...type.headline, color: colors.black, marginTop: space.xs },
 
-  callCard: {
-    padding: space.l,
-    borderRadius: radius.m,
-    backgroundColor: colors.neon,
-    gap: space.xs,
-  },
-  callTop: { flexDirection: "row", alignItems: "center", gap: space.s },
-  callTitle: { ...type.headline, color: colors.black },
-  callNumber: { ...type.title1, color: colors.black, fontVariant: ["tabular-nums"] },
-  callText: { ...type.callout, color: colors.black },
-  callButton: {
-    marginTop: space.s,
-    minHeight: TOUCH + 4,
-    borderRadius: radius.m,
-    backgroundColor: colors.black,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  callButtonText: { ...type.headline, color: colors.white },
-
-  sectionHead: { flexDirection: "row", alignItems: "center", gap: space.s, marginBottom: space.s },
-  tick: { width: 4, height: 20, borderRadius: 2, backgroundColor: colors.neon },
-  sectionTitle: { ...type.title3, color: colors.black },
-
-  list: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
-  topic: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line },
-  topicRow: {
+  grid: {
     flexDirection: "row",
-    alignItems: "center",
-    gap: space.m,
-    minHeight: TOUCH + 20,
+    flexWrap: "wrap",
+    gap: space.s,
     paddingHorizontal: space.l,
   },
-  rowPressed: { backgroundColor: colors.fill },
-  topicIcon: {
-    width: 36,
-    height: 36,
+  tile: {
+    width: "31%",
+    flexGrow: 1,
+    minHeight: 108,
+    padding: space.m,
+    gap: space.s,
+    borderRadius: radius.m,
+    backgroundColor: colors.fill,
+    justifyContent: "space-between",
+  },
+  tileOn: { backgroundColor: colors.neon },
+  tileIcon: {
+    width: 44,
+    height: 44,
     borderRadius: radius.s,
     backgroundColor: colors.neon,
     alignItems: "center",
     justifyContent: "center",
   },
-  topicTitle: { ...type.headline, color: colors.black },
-  topicSub: { ...type.callout, color: colors.text2 },
-  topicBody: { paddingHorizontal: space.l, paddingBottom: space.l, gap: space.m },
+  tileIconOn: { backgroundColor: colors.black },
+  tileTitle: { ...type.subheadline, fontWeight: "600", color: colors.black },
 
-  actions: { gap: space.s },
-  steps: { gap: space.m },
-  step: { flexDirection: "row", alignItems: "flex-start", gap: space.m },
-  number: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    backgroundColor: colors.neon,
+  detail: { marginHorizontal: space.l, gap: space.xs },
+  detailTitle: { ...type.title3, color: colors.black, marginBottom: space.s },
+  tip: { flexDirection: "row", alignItems: "center", gap: space.m, minHeight: TOUCH },
+  tipIcon: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: colors.fill,
     alignItems: "center",
     justifyContent: "center",
   },
-  numberText: { ...type.headline, color: colors.black },
-  dots: { gap: space.s },
-  dotRow: { flexDirection: "row", alignItems: "center", gap: space.m, minHeight: 32 },
-  dotBox: { width: 32, alignItems: "center" },
-  you: {
-    width: 18,
-    height: 18,
-    borderRadius: 9,
-    backgroundColor: colors.neon,
-    shadowColor: colors.black,
-    shadowOpacity: 0.35,
-    shadowRadius: 3,
-    shadowOffset: { width: 0, height: 1 },
+  tipIconAction: { backgroundColor: colors.black },
+  tipText: { ...type.body, color: colors.black, flex: 1 },
+  tipTextAction: { fontWeight: "600" },
+  dots: { flexDirection: "row", flexWrap: "wrap", gap: space.l, marginBottom: space.s },
+  dot: { flexDirection: "row", alignItems: "center", gap: space.s },
+  dotText: { ...type.callout, color: colors.black },
+
+  contact: { padding: space.l, borderRadius: radius.m, backgroundColor: colors.fill, gap: space.m },
+  contactTitle: { ...type.headline, color: colors.black },
+  contactRow: { flexDirection: "row", gap: space.s },
+  contactButton: {
+    flex: 1,
+    minHeight: 64,
+    borderRadius: radius.m,
+    backgroundColor: colors.white,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 4,
   },
+  contactLabel: { ...type.subheadline, fontWeight: "600", color: colors.black },
 });
