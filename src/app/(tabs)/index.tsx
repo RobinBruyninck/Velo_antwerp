@@ -51,8 +51,8 @@ import { useUserData } from "@/providers/user-data-provider";
 
 /** Height of the iOS tab bar above the home indicator. */
 const TAB_BAR_HEIGHT = 49;
-/** Space between the floating card and the tab bar: the tab bar already has its own margin. */
-const CARD_GAP = 0;
+/** Space between the floating card and the tab bar. Negative: the tab bar has its own margin. */
+const CARD_GAP = -6;
 /** While navigating (no tab bar): a little room above the home indicator. */
 const CARD_GAP_NO_TABS = space.s;
 /** How many nearby stations the swipe card holds. */
