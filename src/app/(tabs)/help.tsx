@@ -61,146 +61,149 @@ const DOTS: { status: Status; selected?: boolean; text: string }[] = [
 
 type Topic = { id: string; icon: SFSymbol; title: string; sub: string; body: ReactNode };
 
-const TOPICS: Topic[] = [
-  {
-    id: "defect",
-    icon: "wrench.and.screwdriver.fill",
-    title: "Defecte fiets",
-    sub: "Lekke band, remmen, ketting",
-    body: (
-      <>
-        <Steps
-          items={[
-            "Merk je het voor je vertrekt? Zet de fiets meteen terug in het slot en neem een andere.",
-            "Meld het defect aan de klantendienst. Geef het station en het nummer op de fiets.",
-            "Onderweg kapot? Bel de klantendienst. Laat de fiets niet achter: zolang hij niet in een station zit, loopt je rit verder.",
-          ]}
-        />
-        <CallButtons />
-      </>
-    ),
-  },
-  {
-    id: "station",
-    icon: "exclamationmark.triangle.fill",
-    title: "Beschadigd station",
-    sub: "Slot of scherm werkt niet",
-    body: (
-      <>
-        <Steps
-          items={[
-            "Lukt terugzetten niet? Probeer een ander slot in hetzelfde station.",
-            "Kijk op het scherm van het station of je rit echt gestopt is.",
-            "Werkt het station niet? Kies op de kaart een station in de buurt met een vrije plaats.",
-            "Meld het meteen, met het stationsnummer. Dat staat in de app bij N°.",
-          ]}
-        />
-        <CallButtons />
-      </>
-    ),
-  },
-  {
-    id: "ride",
-    icon: "bicycle",
-    title: "Fiets nemen of terugzetten",
-    sub: "Stappen, rittijd, station vol",
-    body: (
-      <>
-        <Steps
-          items={[
-            "Neem een fiets met je Velo-kaart of de officiële Velo-app. Tik in deze app op Fiets nemen, dan loopt je timer.",
-            "Ritten tot 30 minuten zijn inbegrepen. Langer kost extra.",
-            "Zet de fiets stevig in een slot en kijk op het scherm van het station of je rit gestopt is. Tik daarna in de app op Fiets zetten.",
-            "Station vol? Tijdens je rit toont de kaart de stations met een vrije plaats, de dichtste eerst.",
-          ]}
-        />
-      </>
-    ),
-  },
-  {
-    id: "card",
-    icon: "creditcard.fill",
-    title: "Velo-kaart verloren",
-    sub: "Kaart kwijt of gestolen",
-    body: (
-      <>
-        <Steps
-          items={[
-            "Bel meteen de klantendienst, zodat niemand anders met je kaart een fiets kan nemen.",
-            "Vraag daar hoe je een nieuwe kaart krijgt.",
-          ]}
-        />
-        <CallButtons />
-      </>
-    ),
-  },
-  {
-    id: "app",
-    icon: "iphone",
-    title: "De app gebruiken",
-    sub: "Bolletjes, rit, navigeren, adres",
-    body: (
-      <>
-        <Text style={styles.subhead}>De bolletjes</Text>
-        <View style={styles.dots}>
-          {DOTS.map((d) => (
-            <View key={d.text} style={styles.dotRow}>
-              <View style={styles.dotBox}>
-                <StatusDot status={d.status} size={20} selected={d.selected} />
+/** Built when the screen renders, after the styles below exist. */
+function getTopics(): Topic[] {
+  return [
+    {
+      id: "defect",
+      icon: "wrench.and.screwdriver.fill",
+      title: "Defecte fiets",
+      sub: "Lekke band, remmen, ketting",
+      body: (
+        <>
+          <Steps
+            items={[
+              "Merk je het voor je vertrekt? Zet de fiets meteen terug in het slot en neem een andere.",
+              "Meld het defect aan de klantendienst. Geef het station en het nummer op de fiets.",
+              "Onderweg kapot? Bel de klantendienst. Laat de fiets niet achter: zolang hij niet in een station zit, loopt je rit verder.",
+            ]}
+          />
+          <CallButtons />
+        </>
+      ),
+    },
+    {
+      id: "station",
+      icon: "exclamationmark.triangle.fill",
+      title: "Beschadigd station",
+      sub: "Slot of scherm werkt niet",
+      body: (
+        <>
+          <Steps
+            items={[
+              "Lukt terugzetten niet? Probeer een ander slot in hetzelfde station.",
+              "Kijk op het scherm van het station of je rit echt gestopt is.",
+              "Werkt het station niet? Kies op de kaart een station in de buurt met een vrije plaats.",
+              "Meld het meteen, met het stationsnummer. Dat staat in de app bij N°.",
+            ]}
+          />
+          <CallButtons />
+        </>
+      ),
+    },
+    {
+      id: "ride",
+      icon: "bicycle",
+      title: "Fiets nemen of terugzetten",
+      sub: "Stappen, rittijd, station vol",
+      body: (
+        <>
+          <Steps
+            items={[
+              "Neem een fiets met je Velo-kaart of de officiële Velo-app. Tik in deze app op Fiets nemen, dan loopt je timer.",
+              "Ritten tot 30 minuten zijn inbegrepen. Langer kost extra.",
+              "Zet de fiets stevig in een slot en kijk op het scherm van het station of je rit gestopt is. Tik daarna in de app op Fiets zetten.",
+              "Station vol? Tijdens je rit toont de kaart de stations met een vrije plaats, de dichtste eerst.",
+            ]}
+          />
+        </>
+      ),
+    },
+    {
+      id: "card",
+      icon: "creditcard.fill",
+      title: "Velo-kaart verloren",
+      sub: "Kaart kwijt of gestolen",
+      body: (
+        <>
+          <Steps
+            items={[
+              "Bel meteen de klantendienst, zodat niemand anders met je kaart een fiets kan nemen.",
+              "Vraag daar hoe je een nieuwe kaart krijgt.",
+            ]}
+          />
+          <CallButtons />
+        </>
+      ),
+    },
+    {
+      id: "app",
+      icon: "iphone",
+      title: "De app gebruiken",
+      sub: "Bolletjes, rit, navigeren, adres",
+      body: (
+        <>
+          <Text style={styles.subhead}>De bolletjes</Text>
+          <View style={styles.dots}>
+            {DOTS.map((d) => (
+              <View key={d.text} style={styles.dotRow}>
+                <View style={styles.dotBox}>
+                  <StatusDot status={d.status} size={20} selected={d.selected} />
+                </View>
+                <Text style={styles.body}>{d.text}</Text>
               </View>
-              <Text style={styles.body}>{d.text}</Text>
+            ))}
+            <View style={styles.dotRow}>
+              <View style={styles.dotBox}>
+                <View style={styles.you} />
+              </View>
+              <Text style={styles.body}>Jij</Text>
             </View>
-          ))}
-          <View style={styles.dotRow}>
-            <View style={styles.dotBox}>
-              <View style={styles.you} />
-            </View>
-            <Text style={styles.body}>Jij</Text>
           </View>
-        </View>
-        <Text style={styles.subhead}>Navigeren</Text>
-        <Steps
-          items={[
-            "Tik op een station en dan op de routeknop met de afstand.",
-            "Tik op Start. De kaart draait mee en een stem zegt waar je afslaat.",
-            "Sta je nog niet op de route? De neon pijl bovenaan wijst de juiste kant op.",
-          ]}
-        />
-        <Text style={styles.subhead}>Naar een adres</Text>
-        <Steps
-          items={[
-            "Typ een adres in de zoekbalk op de kaart.",
-            "Je ziet waar je een fiets neemt en in welk station je hem zet.",
-          ]}
-        />
-        <Text style={styles.note}>
-          Wijst het kompas verkeerd? Beweeg je telefoon een paar keer in de vorm van een 8.
-        </Text>
-      </>
-    ),
-  },
-  {
-    id: "other",
-    icon: "questionmark.bubble.fill",
-    title: "Andere vraag",
-    sub: "Abonnement, facturen, iets anders",
-    body: (
-      <>
-        <Text style={styles.body}>
-          Voor je abonnement, een factuur of een andere vraag helpt de klantendienst van Velo je
-          verder.
-        </Text>
-        <CallButtons withMail />
-        <Button
-          label="Naar velo-antwerpen.be"
-          icon="safari"
-          variant="secondary"
-          onPress={() => WebBrowser.openBrowserAsync("https://www.velo-antwerpen.be")}
-        />
-      </>
-    ),
-  },
-];
+          <Text style={styles.subhead}>Navigeren</Text>
+          <Steps
+            items={[
+              "Tik op een station en dan op de routeknop met de afstand.",
+              "Tik op Start. De kaart draait mee en een stem zegt waar je afslaat.",
+              "Sta je nog niet op de route? De neon pijl bovenaan wijst de juiste kant op.",
+            ]}
+          />
+          <Text style={styles.subhead}>Naar een adres</Text>
+          <Steps
+            items={[
+              "Typ een adres in de zoekbalk op de kaart.",
+              "Je ziet waar je een fiets neemt en in welk station je hem zet.",
+            ]}
+          />
+          <Text style={styles.note}>
+            Wijst het kompas verkeerd? Beweeg je telefoon een paar keer in de vorm van een 8.
+          </Text>
+        </>
+      ),
+    },
+    {
+      id: "other",
+      icon: "questionmark.bubble.fill",
+      title: "Andere vraag",
+      sub: "Abonnement, facturen, iets anders",
+      body: (
+        <>
+          <Text style={styles.body}>
+            Voor je abonnement, een factuur of een andere vraag helpt de klantendienst van Velo je
+            verder.
+          </Text>
+          <CallButtons withMail />
+          <Button
+            label="Naar velo-antwerpen.be"
+            icon="safari"
+            variant="secondary"
+            onPress={() => WebBrowser.openBrowserAsync("https://www.velo-antwerpen.be")}
+          />
+        </>
+      ),
+    },
+  ];
+}
 
 /** Help tab: call Velo at the top, then one row per kind of problem that opens in place. */
 export default function HelpScreen() {
@@ -218,7 +221,7 @@ export default function HelpScreen() {
           </View>
           <Text style={styles.callNumber}>{PHONE_LABEL}</Text>
           <Text style={styles.callText}>
-            Klantendienst van Velo Antwerpen. 's Nachts kan je een bericht inspreken.
+            {"Klantendienst van Velo Antwerpen. 's Nachts kan je een bericht inspreken."}
           </Text>
           <Pressable
             onPress={call}
@@ -238,7 +241,7 @@ export default function HelpScreen() {
             </Text>
           </View>
           <View style={styles.list}>
-            {TOPICS.map((t) => {
+            {getTopics().map((t) => {
               const isOpen = open === t.id;
               return (
                 <View key={t.id} style={styles.topic}>
