@@ -286,11 +286,11 @@ export function ArrivedPanel({ nav }: { nav: Extract<NavState, { phase: "arrived
     <View style={styles.panel}>
       {station ? (
         <View style={styles.arrivedStats}>
-          <View style={styles.stat}>
+          <View style={[styles.stat, kind === "pickup" && styles.statKey]}>
             <Text style={styles.figure}>{station.freeBikes}</Text>
             <Text style={styles.statLabel}>{station.freeBikes === 1 ? "fiets" : "fietsen"}</Text>
           </View>
-          <View style={styles.stat}>
+          <View style={[styles.stat, kind === "dropoff" && styles.statKey]}>
             <Text style={styles.figure}>{station.emptySlots}</Text>
             <Text style={styles.statLabel}>{station.emptySlots === 1 ? "plaats" : "plaatsen"}</Text>
           </View>
@@ -414,5 +414,6 @@ const styles = StyleSheet.create({
     padding: space.m + 2,
     backgroundColor: colors.fill,
   },
+  statKey: { backgroundColor: colors.neon },
   statLabel: { ...type.headline, color: colors.black },
 });

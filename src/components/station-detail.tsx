@@ -116,12 +116,13 @@ export function StationDetailBody({
 
   return (
     <View style={styles.body}>
+      {/* The number that counts in neon: bikes to take, or (riding) places to put one back. */}
       <View style={styles.stats}>
-        <View style={styles.stat}>
+        <View style={[styles.stat, !riding && styles.statKey]}>
           <Text style={styles.statNumber}>{station.freeBikes}</Text>
           <Text style={styles.statLabel}>{station.freeBikes === 1 ? "fiets" : "fietsen"}</Text>
         </View>
-        <View style={styles.stat}>
+        <View style={[styles.stat, riding && styles.statKey]}>
           <Text style={styles.statNumber}>{station.emptySlots}</Text>
           <Text style={styles.statLabel}>
             {station.emptySlots === 1 ? "vrije plaats" : "vrije plaatsen"}
@@ -196,6 +197,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     backgroundColor: colors.fill,
   },
+  statKey: { backgroundColor: colors.neon },
   statNumber: { ...type.title1, color: colors.black, fontVariant: ["tabular-nums"] },
   statLabel: { ...type.callout, color: colors.black },
   caption: { ...type.callout, color: colors.text2 },

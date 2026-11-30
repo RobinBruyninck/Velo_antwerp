@@ -19,9 +19,12 @@ const DOTS: { status: Status; selected?: boolean; text: string }[] = [
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <View style={styles.section}>
-      <Text style={styles.sectionTitle} accessibilityRole="header">
-        {title}
-      </Text>
+      <View style={styles.sectionHead}>
+        <View style={styles.tick} />
+        <Text style={styles.sectionTitle} accessibilityRole="header">
+          {title}
+        </Text>
+      </View>
       {children}
     </View>
   );
@@ -131,6 +134,8 @@ const styles = StyleSheet.create({
   content: { paddingBottom: space.xxl, gap: space.xl },
   pad: { paddingHorizontal: space.l },
   section: { paddingHorizontal: space.l, gap: space.m },
+  sectionHead: { flexDirection: "row", alignItems: "center", gap: space.s },
+  tick: { width: 4, height: 20, borderRadius: 2, backgroundColor: colors.neon },
   sectionTitle: { ...type.title3, color: colors.black },
   body: { ...type.body, color: colors.black, flex: 1 },
   note: { ...type.callout, color: colors.text2 },

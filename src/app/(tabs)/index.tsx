@@ -59,9 +59,12 @@ const CAROUSEL_SIZE = 8;
 function SectionTitle({ children, right }: { children: string; right?: string }) {
   return (
     <View style={styles.sectionTitle}>
-      <Text style={styles.sectionText} accessibilityRole="header">
-        {children}
-      </Text>
+      <View style={styles.sectionLeft}>
+        <View style={styles.tick} />
+        <Text style={styles.sectionText} accessibilityRole="header">
+          {children}
+        </Text>
+      </View>
       {right ? <Text style={styles.sectionRight}>{right}</Text> : null}
     </View>
   );
@@ -278,6 +281,7 @@ export default function MapScreen() {
           stations={carousel}
           firstLabel={riding ? "Dichtstbij om te zetten" : "Dichtstbij"}
           showDistance={isReal}
+          riding={riding}
           onPeek={(s) => {
             setPeekId(s.id);
             mapRef.current?.focus(s);
@@ -509,6 +513,8 @@ const styles = StyleSheet.create({
     paddingTop: space.l + space.xs,
     paddingBottom: space.s - 2,
   },
+  sectionLeft: { flexDirection: "row", alignItems: "center", gap: space.s, flexShrink: 1 },
+  tick: { width: 4, height: 20, borderRadius: 2, backgroundColor: colors.neon },
   sectionText: { ...type.title3, color: colors.black },
   sectionRight: { ...type.footnote, color: colors.text2 },
   searchNote: {

@@ -36,13 +36,14 @@ export function IconButton({
         variant === "floating" && [styles.floating, floatingStyle],
         variant === "plain" && styles.plain,
         variant === "dark" && styles.dark,
+        selected && styles.selected,
         pressed && styles.pressed,
         style,
       ]}
     >
       <SymbolView
         name={icon}
-        tintColor={variant === "dark" ? colors.white : colors.black}
+        tintColor={variant === "dark" && !selected ? colors.white : colors.black}
         size={Math.round(size * 0.42)}
         weight="semibold"
       />
@@ -55,5 +56,7 @@ const styles = StyleSheet.create({
   floating: { backgroundColor: colors.white },
   plain: { backgroundColor: colors.fill },
   dark: { backgroundColor: colors.black },
+  // Saved, on: neon with a black icon.
+  selected: { backgroundColor: colors.neon },
   pressed: { transform: [{ scale: 0.94 }] },
 });

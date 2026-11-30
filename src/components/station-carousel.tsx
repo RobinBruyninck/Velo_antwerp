@@ -27,6 +27,7 @@ export function StationCarousel({
   stations,
   firstLabel,
   showDistance,
+  riding = false,
   onPeek,
   onOpen,
 }: {
@@ -34,6 +35,8 @@ export function StationCarousel({
   /** Neon label on the first card, e.g. "Dichtstbij". */
   firstLabel: string;
   showDistance: boolean;
+  /** Riding: free places count, otherwise bikes. */
+  riding?: boolean;
   /** The card now in view changed. */
   onPeek: (station: StationWithDistance) => void;
   onOpen: (station: StationWithDistance) => void;
@@ -90,12 +93,16 @@ export function StationCarousel({
               <Text style={styles.name} numberOfLines={1}>
                 {item.name}
               </Text>
-              <SymbolView
-                name="chevron.right"
-                tintColor={colors.text3}
-                size={14}
-                weight="semibold"
-              />
+              {/* The number that counts, in neon. */}
+              <View style={styles.pill}>
+                <Text style={styles.pillNumber}>{riding ? item.emptySlots : item.freeBikes}</Text>
+                <SymbolView
+                  name={riding ? "parkingsign" : "bicycle"}
+                  tintColor={colors.black}
+                  size={16}
+                  weight="semibold"
+                />
+              </View>
             </View>
             <Text style={styles.counts} numberOfLines={1}>
               <Text style={styles.strong}>{bikesLabel(item.freeBikes)}</Text>
@@ -124,6 +131,16 @@ const styles = StyleSheet.create({
   distance: { ...type.callout, color: colors.text2 },
   main: { flexDirection: "row", alignItems: "center", gap: space.s + 2 },
   name: { ...type.title3, color: colors.black, flex: 1 },
+  pill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    minHeight: 32,
+    paddingHorizontal: space.s + 2,
+    borderRadius: 16,
+    backgroundColor: colors.neon,
+  },
+  pillNumber: { ...type.headline, color: colors.black, fontVariant: ["tabular-nums"] },
   counts: { ...type.callout, color: colors.text2 },
   strong: { color: colors.black, fontWeight: "600" },
 });

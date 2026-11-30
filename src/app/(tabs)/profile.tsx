@@ -176,7 +176,7 @@ const styles = StyleSheet.create({
   statLabel: { ...type.body, color: colors.text2 },
   progress: { flexDirection: "row", gap: 3 },
   block: { flex: 1, height: 14, borderRadius: 1.5 },
-  blockOn: { backgroundColor: colors.black },
+  blockOn: { backgroundColor: colors.neon },
   blockOff: { backgroundColor: colors.fill },
   section: { gap: 4 },
   sectionTitle: {

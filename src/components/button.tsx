@@ -21,12 +21,12 @@ type Props = {
 };
 
 const FG: Record<Variant, string> = {
-  primary: colors.white,
+  primary: colors.black,
   secondary: colors.black,
   outline: colors.black,
 };
 
-/** Primary = black block, the one action that matters on a screen. */
+/** Primary = neon block with black text: the one action that matters on a screen. */
 export function Button({
   label,
   onPress,
@@ -81,7 +81,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  primary: { backgroundColor: colors.black },
+  primary: { backgroundColor: colors.neon },
   secondary: { backgroundColor: colors.fill },
   outline: { borderWidth: 1.5, borderColor: colors.black },
   pressed: { transform: [{ scale: 0.98 }], opacity: 0.85 },

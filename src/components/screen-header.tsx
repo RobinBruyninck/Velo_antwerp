@@ -11,6 +11,7 @@ export function ScreenHeader({ title, subtitle, back = true }: Props) {
   return (
     <View style={styles.wrap}>
       {back ? <IconButton icon="chevron.left" label="Terug" onPress={() => router.back()} /> : null}
+      {back ? null : <View style={styles.accent} />}
       <Text style={styles.title} accessibilityRole="header" numberOfLines={2}>
         {title}
       </Text>
@@ -21,6 +22,8 @@ export function ScreenHeader({ title, subtitle, back = true }: Props) {
 
 const styles = StyleSheet.create({
   wrap: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 8, gap: 12 },
+  // Small neon bar above the large title on tab screens: the brand colour on every page.
+  accent: { width: 32, height: 6, borderRadius: 3, backgroundColor: colors.neon, marginBottom: -4 },
   title: { ...type.largeTitle, color: colors.black },
   subtitle: { ...type.body, color: colors.text2, marginTop: -8 },
 });

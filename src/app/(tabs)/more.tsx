@@ -122,7 +122,7 @@ const styles = StyleSheet.create({
     width: 32,
     height: 32,
     borderRadius: radius.s,
-    backgroundColor: colors.fill,
+    backgroundColor: colors.neon,
     alignItems: "center",
     justifyContent: "center",
   },

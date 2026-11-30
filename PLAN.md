@@ -156,7 +156,7 @@ Tabbalk → Kaart · Rit · Profiel · Help · Meer (uitloggen staat onder Meer)
   |---|---|
   | Zwart (tekst, primaire knop, bolletjes) | `#000000` |
   | Wit (achtergrond, sheet, zwevende elementen) | `#FFFFFF` |
-  | Neon (enige accent: geselecteerd station, beste keuze, het cijfer dat telt) | `#D4FF1E` |
+  | Neon (enige accent: hoofdknoppen, het cijfer dat telt, geselecteerd station, beste keuze, jouw positie, rit bezig, accenten bij titels) | `#D4FF1E` |
 
   Grijs = zwart met transparantie. Geen andere kleuren. Enige uitzondering: het officiële Google-logo ("G" in Google-kleuren) op de knop "Doorgaan met Google", zoals de huisstijlregels van Google vragen.
 
@@ -205,6 +205,11 @@ Tabbalk → Kaart · Rit · Profiel · Help · Meer (uitloggen staat onder Meer)
   - Nu: geen schakelaar meer. Elk station is een bolletje (open = leeg, half = fietsen en plaatsen, zwart = vol), met een legende bovenaan het paneel.
   - Lijst en detail tonen altijd beide cijfers: "7 fietsen · 5 vrije plaatsen".
   - Eén knop per station: "Fiets nemen", tijdens een rit "Fiets zetten". Geen wandelroutes meer, alleen fietsroutes.
+- **Must (leerkracht):** meer neon in de menu's en details, nu is het te veel zwart-wit.
+  - Hoofdknoppen (Fiets nemen, Fiets zetten, Start, Fiets erheen, Inloggen) zijn neon met zwarte tekst.
+  - Het cijfer dat telt is neon: fietsen als je er een zoekt, vrije plaatsen tijdens een rit (stationskaartje, swipe-kaartjes, aankomst).
+  - Neon streep boven de titel van elke tab, neon streepje voor sectietitels, neon icoonvlakjes in Meer, neon voortgangsblokjes, neon bewaarknop als een station opgeslagen is.
+  - Regel blijft: neon altijd als gevuld vlak met zwarte inhoud, nooit neon tekst op wit.
 - **Should:**
 - **Could:**
 
