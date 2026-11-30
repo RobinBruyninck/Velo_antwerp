@@ -37,6 +37,7 @@ import { isGeocodingConfigured, searchPlaces, type Place } from "@/lib/geocoding
 import { bump, tick } from "@/lib/haptics";
 import {
   matchesQuery,
+  pickupStation,
   sortByDistance,
   stationsForDestination,
   statusFor,
@@ -132,7 +133,14 @@ export default function HomeScreen() {
   useEffect(() => {
     if (!trip) return;
     const { options } = stationsForDestination(trip, stations);
-    mapRef.current?.fitRoute([trip, ...options]);
+    const pickup = pickupStation(coords, stations);
+    // Frame the whole trip: you (and your bike), the destination and where to park.
+    mapRef.current?.fitRoute([
+      trip,
+      ...options,
+      ...(pickup ? [pickup] : []),
+      ...(isReal ? [coords] : []),
+    ]);
     sheetRef.current?.snapToIndex(1);
     // Only when the destination changes, not on every data refresh.
     // eslint-disable-next-line react-hooks/exhaustive-deps

@@ -83,3 +83,12 @@ export function stationsForDestination(
   const rest = withPlace.filter((s) => s.id !== recommended?.id).slice(0, count - 1);
   return { recommended, options: recommended ? [recommended, ...rest] : rest };
 }
+
+/** Where to pick up a bike: nearest open station with at least 2 bikes (or 1 if nothing else). */
+export function pickupStation(from: Coords, all: Station[]): StationWithDistance | undefined {
+  const withBike = sortByDistance(
+    all.filter((s) => s.isOpen && s.freeBikes > 0),
+    from,
+  );
+  return withBike.find((s) => s.freeBikes >= 2) ?? withBike[0];
+}

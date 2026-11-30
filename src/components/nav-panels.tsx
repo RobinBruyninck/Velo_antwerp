@@ -4,6 +4,7 @@ import { useState } from "react";
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 
 import { Button } from "@/components/button";
+import { useTripPlan } from "@/hooks/use-trip-plan";
 import { IconButton } from "@/components/icon-button";
 import { colors, floating, radius, space, type } from "@/constants/theme";
 import type { Profile } from "@/lib/directions";
@@ -53,8 +54,9 @@ function DestinationCounts({ bikes, slots }: { bikes: number; slots: number }) {
 
 /** Draggable header of the sheet while a route is shown. */
 export function NavHeader({ nav }: { nav: Exclude<NavState, { phase: "idle" }> }) {
-  const { stop, done } = useNav();
+  const { stop, done, trip, stage } = useNav();
   const how = nav.profile === "walking" ? "te voet" : "met de fiets";
+  const step = trip ? `Stap ${["to-bike", "to-dock", "to-place"].indexOf(stage) + 1} van 3 · ` : "";
   const title =
     nav.phase === "arrived"
       ? "Je bent er"
@@ -79,7 +81,9 @@ export function NavHeader({ nav }: { nav: Exclude<NavState, { phase: "idle" }> }
               size={16}
               weight="bold"
             />
-            <Text style={styles.onRouteText}>Onderweg {how}</Text>
+            <Text style={styles.onRouteText}>
+              {step}Onderweg {how}
+            </Text>
           </View>
         ) : (
           <Text style={styles.headerSub} numberOfLines={1}>
@@ -223,7 +227,8 @@ export function ActiveNavPanel({ nav }: { nav: Extract<NavState, { phase: "activ
 }
 
 export function ArrivedPanel({ nav }: { nav: Extract<NavState, { phase: "arrived" }> }) {
-  const { done, trip, preview } = useNav();
+  const { done, trip, preview, stage, setStage } = useNav();
+  const plan = useTripPlan();
   const { addCheckin, canSave } = useUserData();
   const station = useDestination(nav.destination.id);
   const [busy, setBusy] = useState<CheckinKind | null>(null);
@@ -232,11 +237,33 @@ export function ArrivedPanel({ nav }: { nav: Extract<NavState, { phase: "arrived
   const likely: CheckinKind = nav.profile === "walking" ? "pickup" : "dropoff";
   const other: CheckinKind = likely === "pickup" ? "dropoff" : "pickup";
   const labelFor = (k: CheckinKind) => (k === "pickup" ? "Fiets genomen" : "Fiets gezet");
-  // Bike parked at a station on the way to an address: walk the last part.
-  const walkOn = station && trip && !isPlace(nav.destination) ? trip : null;
+  // On a trip, every arrival at a station leads straight into the next leg.
+  const onTrip = Boolean(station && trip && !isPlace(nav.destination));
+  const nextLeg =
+    !onTrip || !trip
+      ? null
+      : stage === "to-bike" && plan?.dock
+        ? {
+            label: `Fiets naar ${plan.dock.name}`,
+            icon: "bicycle" as const,
+            run: () => {
+              setStage("to-dock");
+              if (plan.dock) preview(plan.dock, "cycling");
+            },
+          }
+        : stage === "to-dock"
+          ? {
+              label: `Loop naar ${trip.name}`,
+              icon: "figure.walk" as const,
+              run: () => {
+                setStage("to-place");
+                preview(trip, "walking");
+              },
+            }
+          : null;
 
   function next() {
-    if (walkOn) preview(walkOn, "walking");
+    if (nextLeg) nextLeg.run();
     else done();
   }
 
@@ -284,13 +311,8 @@ export function ArrivedPanel({ nav }: { nav: Extract<NavState, { phase: "arrived
           />
         </>
       ) : null}
-      {walkOn ? (
-        <Button
-          label={`Loop naar ${walkOn.name}`}
-          icon="figure.walk"
-          variant="secondary"
-          onPress={next}
-        />
+      {nextLeg ? (
+        <Button label={nextLeg.label} icon={nextLeg.icon} variant="secondary" onPress={next} />
       ) : null}
       <Button label="Klaar" variant="secondary" onPress={done} />
       {message ? <Text style={styles.muted}>{message}</Text> : null}

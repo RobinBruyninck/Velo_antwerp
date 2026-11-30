@@ -27,6 +27,9 @@ export type NavErrorKind = RouteErrorKind | "no-location";
 /** A station, or an address (id starts with "place:"). */
 export type Destination = { id: string; name: string; latitude: number; longitude: number };
 
+/** A trip to an address: walk to a bike, cycle to a station near the address, walk the rest. */
+export type TripStage = "to-bike" | "to-dock" | "to-place";
+
 export const isPlace = (d: { id: string }) => d.id.startsWith("place:");
 
 export type NavState =
@@ -56,7 +59,11 @@ type NavContext = {
   preview: (to: Destination, profile: Profile) => void;
   /** Where you are going with your bike: picks the station to leave it at. */
   trip: Place | null;
+  /** Choosing a new destination starts at the first leg: walk to a bike. */
   setTrip: (place: Place | null) => void;
+  /** Which leg of the trip you are on. */
+  stage: TripStage;
+  setStage: (stage: TripStage) => void;
   setProfile: (profile: Profile) => void;
   retry: () => void;
   start: () => void;
@@ -71,7 +78,12 @@ const Ctx = createContext<NavContext | null>(null);
 export function NavigationProvider({ children }: { children: ReactNode }) {
   const { coords, isReal } = useUserLocation();
   const [nav, setNav] = useState<NavState>({ phase: "idle" });
-  const [trip, setTrip] = useState<Place | null>(null);
+  const [trip, setTripState] = useState<Place | null>(null);
+  const [stage, setStage] = useState<TripStage>("to-bike");
+  const setTrip = useCallback((place: Place | null) => {
+    setTripState(place);
+    setStage("to-bike");
+  }, []);
 
   const navRef = useRef(nav);
   const userRef = useRef<Coords | null>(null);
@@ -252,10 +264,12 @@ export function NavigationProvider({ children }: { children: ReactNode }) {
     // Arrived at the final address: the trip is over.
     if (current.phase === "arrived" && isPlace(current.destination)) setTrip(null);
     setNav({ phase: "idle" });
-  }, []);
+  }, [setTrip]);
 
   return (
-    <Ctx.Provider value={{ nav, preview, setProfile, retry, start, stop, done, trip, setTrip }}>
+    <Ctx.Provider
+      value={{ nav, preview, setProfile, retry, start, stop, done, trip, setTrip, stage, setStage }}
+    >
       {children}
     </Ctx.Provider>
   );
