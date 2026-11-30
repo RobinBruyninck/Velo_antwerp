@@ -4,6 +4,7 @@ import { useState } from "react";
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 
 import { Button } from "@/components/button";
+import { RideTimerLine } from "@/components/ride";
 import { useTripPlan } from "@/hooks/use-trip-plan";
 import { IconButton } from "@/components/icon-button";
 import { colors, floating, radius, space, type } from "@/constants/theme";
@@ -17,6 +18,7 @@ import {
   maneuverSymbol,
 } from "@/lib/route-progress";
 import { isPlace, useNav, type NavErrorKind, type NavState } from "@/providers/navigation-provider";
+import { useRide } from "@/providers/ride-provider";
 import { useStations } from "@/providers/stations-provider";
 import { useUserData, type CheckinKind } from "@/providers/user-data-provider";
 
@@ -279,6 +281,7 @@ export function ActiveNavPanel({ nav }: { nav: Extract<NavState, { phase: "activ
           {problem} Stop en kies een ander station.
         </Text>
       ) : null}
+      <RideTimerLine />
       <Button label="Stop navigatie" variant="secondary" onPress={stop} />
     </View>
   );
@@ -287,7 +290,8 @@ export function ActiveNavPanel({ nav }: { nav: Extract<NavState, { phase: "activ
 export function ArrivedPanel({ nav }: { nav: Extract<NavState, { phase: "arrived" }> }) {
   const { done, trip, preview, stage, setStage } = useNav();
   const plan = useTripPlan();
-  const { addCheckin, canSave } = useUserData();
+  const { canSave } = useUserData();
+  const { checkin: saveCheckin } = useRide();
   const station = useDestination(nav.destination.id);
   const [busy, setBusy] = useState<CheckinKind | null>(null);
   const [message, setMessage] = useState<string | null>(null);
@@ -327,7 +331,7 @@ export function ArrivedPanel({ nav }: { nav: Extract<NavState, { phase: "arrived
 
   async function checkin(kind: CheckinKind) {
     setBusy(kind);
-    const error = await addCheckin(nav.destination.id, kind);
+    const error = await saveCheckin(nav.destination.id, kind);
     setBusy(null);
     if (error) {
       warning();

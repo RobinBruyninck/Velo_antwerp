@@ -7,6 +7,7 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { colors } from "@/constants/theme";
 import { AuthProvider, useAuth } from "@/providers/auth-provider";
 import { LocationProvider } from "@/providers/location-provider";
+import { RideProvider } from "@/providers/ride-provider";
 import { NavigationProvider } from "@/providers/navigation-provider";
 import { SelectionProvider } from "@/providers/selection-provider";
 import { StationsProvider } from "@/providers/stations-provider";
@@ -52,12 +53,14 @@ export default function RootLayout() {
         <StationsProvider>
           <LocationProvider>
             <UserDataProvider>
-              <SelectionProvider>
-                <NavigationProvider>
-                  <StatusBar style="dark" />
-                  <RootStack />
-                </NavigationProvider>
-              </SelectionProvider>
+              <RideProvider>
+                <SelectionProvider>
+                  <NavigationProvider>
+                    <StatusBar style="dark" />
+                    <RootStack />
+                  </NavigationProvider>
+                </SelectionProvider>
+              </RideProvider>
             </UserDataProvider>
           </LocationProvider>
         </StationsProvider>

@@ -14,6 +14,8 @@ import { StatusDot } from "@/components/status-dot";
 import { nearestAlternative, STATUS_LABEL, statusFor } from "@/lib/stations";
 import { useUserLocation } from "@/providers/location-provider";
 import { useNav } from "@/providers/navigation-provider";
+import { useRide } from "@/providers/ride-provider";
+import { useSelection } from "@/providers/selection-provider";
 import { useStations } from "@/providers/stations-provider";
 import { useUserData, type CheckinKind } from "@/providers/user-data-provider";
 
@@ -74,7 +76,9 @@ export function StationDetailBody({
 }) {
   const { stations } = useStations();
   const { coords, isReal } = useUserLocation();
-  const { addCheckin, canSave } = useUserData();
+  const { canSave } = useUserData();
+  const { checkin: saveCheckin } = useRide();
+  const { select } = useSelection();
   const { preview } = useNav();
   const [busy, setBusy] = useState<CheckinKind | null>(null);
   const [message, setMessage] = useState<string | null>(null);
@@ -90,16 +94,15 @@ export function StationDetailBody({
 
   async function checkin(kind: CheckinKind) {
     setBusy(kind);
-    const error = await addCheckin(station.id, kind);
+    const error = await saveCheckin(station.id, kind);
     setBusy(null);
     if (error) {
       warning();
       setMessage(error);
     } else {
       success();
-      setMessage(
-        kind === "pickup" ? "Opgeslagen: fiets genomen." : "Opgeslagen: fiets teruggezet.",
-      );
+      // Close the station: the ride panel (or the ride summary) takes over the sheet.
+      select(null);
     }
   }
 

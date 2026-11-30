@@ -27,6 +27,7 @@ import {
 } from "@/components/nav-panels";
 import { StationDetailBody, StationDetailHeader } from "@/components/station-detail";
 import { StationListItem } from "@/components/station-list-item";
+import { LastRideCard, RideBar, RidePanel } from "@/components/ride";
 import { PlaceRow, TripBody, TripHeader } from "@/components/trip-panel";
 import { StationMap, type StationMapHandle } from "@/components/station-map";
 import { StatusBanner } from "@/components/status-banner";
@@ -46,6 +47,7 @@ import {
 } from "@/lib/stations";
 import { useUserLocation } from "@/providers/location-provider";
 import { useNav } from "@/providers/navigation-provider";
+import { useRide } from "@/providers/ride-provider";
 import { useSelection } from "@/providers/selection-provider";
 import { useStations } from "@/providers/stations-provider";
 import { useUserData } from "@/providers/user-data-provider";
@@ -69,6 +71,7 @@ export default function HomeScreen() {
   const { favourites } = useUserData();
   const { selectedId, select } = useSelection();
   const { nav, trip, setTrip } = useNav();
+  const { ride } = useRide();
 
   const mapRef = useRef<StationMapHandle>(null);
   const sheetRef = useRef<BottomSheet>(null);
@@ -169,6 +172,11 @@ export default function HomeScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedId]);
 
+  // A ride just started: show the ride panel half open, so you see it happen.
+  useEffect(() => {
+    if (ride) sheetRef.current?.snapToIndex(1);
+  }, [ride?.startedAt]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // Route states drive the sheet height and the camera.
   const previewRoute = nav.phase === "preview" ? nav.route : null;
   useEffect(() => {
@@ -235,6 +243,7 @@ export default function HomeScreen() {
   ) : (
     <View>
       <View style={styles.notices}>
+        <LastRideCard />
         <StatusBanner />
         {denied ? (
           <Pressable onPress={request} style={styles.notice} accessibilityRole="button">
@@ -322,6 +331,9 @@ export default function HomeScreen() {
         </>
       );
     }
+    if (ride && !searching) {
+      return <RidePanel onOpenStation={openStation} />;
+    }
     return (
       <>
         <View style={styles.sheetHeader}>
@@ -390,6 +402,17 @@ export default function HomeScreen() {
         bottomInset={snapPoints[sheetIndex] ?? snapPoints[0]}
         topInset={topInset}
       />
+
+      {nav.phase !== "active" ? (
+        <RideBar
+          top={navigating ? searchTop : topInset + space.xs}
+          onPress={() => {
+            tick();
+            select(null);
+            sheetRef.current?.snapToIndex(1);
+          }}
+        />
+      ) : null}
 
       {nav.phase === "active" ? (
         <NavBanner nav={nav} top={searchTop} />
