@@ -35,6 +35,8 @@ const CITY_DELTA = 0.07;
 const STREET_DELTA = 0.012;
 /** Zoomed out further than this: smaller dots, so the city stays readable. */
 const FAR_FROM = 0.035;
+/** Only ever called from press handlers, never during render. */
+const now = () => Date.now();
 const INITIAL_REGION: Region = {
   ...CITY_CENTRE,
   latitudeDelta: CITY_DELTA,
@@ -53,7 +55,7 @@ function StationMarker({
   onPress: () => void;
 }) {
   const status = statusFor(station);
-  const size = selected ? 24 : far ? 11 : 16;
+  const size = selected ? 30 : far ? 16 : 22;
   return (
     <Marker
       // Re-mount when the look changes, so tracksViewChanges can stay off (fast with 323 markers).
@@ -107,6 +109,13 @@ export function StationMap({
   const { height } = useWindowDimensions();
   const [far, setFar] = useState(true);
   const centredOnUser = useRef(false);
+  // iOS can also report a marker tap as a map tap: ignore map taps right after a marker tap,
+  // otherwise the station opens and closes again.
+  const lastMarkerPress = useRef(0);
+  function pressMarker(station: Station) {
+    lastMarkerPress.current = now();
+    onSelect(station);
+  }
 
   function shiftFor(delta: number) {
     // Move the centre so the target sits in the middle of the visible area.
@@ -191,7 +200,9 @@ export function StationMap({
       onRegionChangeComplete={(r: Region) => setFar(r.latitudeDelta > FAR_FROM)}
       onPress={(e) => {
         // iOS also fires the map press when a marker is tapped.
-        if (e.nativeEvent.action !== "marker-press") onPressMap();
+        if (e.nativeEvent.action === "marker-press") return;
+        if (now() - lastMarkerPress.current < 400) return;
+        onPressMap();
       }}
     >
       {route ? (
@@ -221,7 +232,7 @@ export function StationMap({
           station={s}
           selected={s.id === selectedId}
           far={far && !follow}
-          onPress={() => onSelect(s)}
+          onPress={() => pressMarker(s)}
         />
       ))}
 
@@ -235,13 +246,15 @@ export function StationMap({
 }
 
 const styles = StyleSheet.create({
+  // 44 pt touch target; an almost invisible fill so iOS counts the whole area as tappable.
   hit: {
-    width: 36,
-    height: 36,
+    width: 44,
+    height: 44,
     alignItems: "center",
     justifyContent: "center",
+    backgroundColor: "rgba(255,255,255,0.01)",
   },
-  hitFar: { width: 22, height: 22 },
+  hitFar: { width: 30, height: 30 },
   userHalo: {
     width: 30,
     height: 30,
