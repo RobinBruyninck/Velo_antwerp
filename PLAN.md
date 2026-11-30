@@ -95,10 +95,15 @@ Capaciteit per station = `free_bikes + empty_slots`, tussen 11 en 36 plaatsen. D
 | 2c | ↳ Sheet: routevoorbeeld | (in `/`) | echte fietsroute op de kaart, minuten, afstand, aankomstuur, live aantal op het station, **Start**. Geen wandelroutes: het is een fietsapp | Mapbox Directions |
 | 2d | ↳ Navigatie | (in `/`) | instructiebalk bovenaan (pijl, afstand tot de afslag, instructie), kaart volgt je, sheet met resterende tijd en afstand, live aantal op het station, waarschuwing als het intussen leeg of vol is, Stop | Mapbox + gps |
 | 2e | ↳ Aangekomen | (in `/`) | "Je bent er", live aantallen, check-in met één tik | API + checkins |
-| 3 | **Profiel** | `/profile` | ritten, X/323 stations met blokjesbalk, meest gebruikt station, opgeslagen stations, naam, credits, uitloggen | profiles + checkins + favourites |
-| 4 | **Credits** | `/credits` | bron van de data, fotografen en licenties, letter | — |
+| 3 | **Profiel** (tab) | `/profile` | ritten, X/323 stations met blokjesbalk, meest gebruikt station, opgeslagen stations, naam | profiles + checkins + favourites |
+| 3b | **Rit** (tab) | `/ride` | lopende rit met timer en Fiets zetten, of Fiets nemen; stations dichtbij (tik = toon op kaart); samenvatting na de rit | checkins + API (cache) |
+| 3c | **Help** (tab) | `/help` | uitleg bolletjes, een rit, navigeren, naar een adres; link naar velo-antwerpen.be voor abonnement of defecte fiets | — |
+| 3d | **Meer** (tab) | `/more` | account, credits en bronnen, Velo Antwerpen, over de app, uitloggen | — |
+| 4 | **Credits** (vanuit Meer) | `/credits` | bron van de data, fotografen en licenties, letter | — |
 
 **Sheet:** `@gorhom/bottom-sheet` met drie standen (klein, half, groot). Slepen en scrollen lopen in elkaar over. Zoeken opent de sheet groot, een route halfhoog, navigeren klein.
+
+**Tabbalk onderaan (native iOS, `NativeTabs`):** Kaart · Rit · Profiel · Help · Meer. Tijdens het navigeren verdwijnt de tabbalk. Het Rit-icoon is gevuld zolang een rit bezig is.
 
 **Navigatie in de app (geen Apple Maps meer):** route via de Mapbox Directions API (alleen met de fiets, echte straten, instructies in het Nederlands). Tijdens het navigeren volgt de app je gps elke 3 m; wijk je twee keer na elkaar meer dan 35 m af, dan wordt de route opnieuw berekend; binnen 25 m van het station ben je aangekomen. De kaart draait mee: met de gps-koers als je fietst (sneller dan 7 km/u), met het kompas als je stilstaat of wandelt. Het afgelegde stuk is grijs, op de route staan witte pijlen, en de camera kijkt 40 m vooruit. Bij de start of naast de route toont de balk bovenaan een neon pijl die naar de route wijst ("Rechtdoor", "Draai naar rechts", "Draai je om"); onderweg de volgende afslag en wat daarna komt.
 

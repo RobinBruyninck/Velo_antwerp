@@ -1,7 +1,6 @@
-import { Link, router } from "expo-router";
-import { SymbolView } from "expo-symbols";
+import { router } from "expo-router";
 import { useMemo, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { Button } from "@/components/button";
@@ -42,7 +41,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 }
 
 export default function ProfileScreen() {
-  const { session, guest, signOut } = useAuth();
+  const { session, guest } = useAuth();
   const { stations, getStation } = useStations();
   const { checkins, profile, updateProfile, canSave, favourites } = useUserData();
   const { select } = useSelection();
@@ -74,7 +73,7 @@ export default function ProfileScreen() {
 
   function showOnMap(station: Station) {
     select(station.id);
-    router.back();
+    router.navigate("/");
   }
 
   async function saveName() {
@@ -90,6 +89,7 @@ export default function ProfileScreen() {
     <SafeAreaView style={styles.container} edges={["top"]}>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <ScreenHeader
+          back={false}
           title={profile?.display_name || "Profiel"}
           subtitle={session?.user.email ?? (guest ? "Zonder account" : undefined)}
         />
@@ -155,28 +155,6 @@ export default function ProfileScreen() {
         ) : null}
 
         {message ? <Text style={[styles.message, styles.pad]}>{message}</Text> : null}
-
-        <View style={styles.links}>
-          <Link href="/credits" asChild>
-            <Pressable style={styles.linkRow} accessibilityRole="link">
-              <Text style={styles.linkText}>Credits en bronnen</Text>
-              <SymbolView
-                name="chevron.right"
-                tintColor={colors.text3}
-                size={14}
-                weight="semibold"
-              />
-            </Pressable>
-          </Link>
-        </View>
-
-        <View style={styles.pad}>
-          <Button
-            label={guest ? "Naar login" : "Uitloggen"}
-            variant="secondary"
-            onPress={signOut}
-          />
-        </View>
       </ScrollView>
     </SafeAreaView>
   );
@@ -219,18 +197,4 @@ const styles = StyleSheet.create({
     color: colors.black,
   },
   message: { ...type.headline, color: colors.black },
-  links: {
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.line,
-  },
-  linkRow: {
-    minHeight: TOUCH + 12,
-    paddingHorizontal: 16,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.line,
-  },
-  linkText: { ...type.headline, color: colors.black },
 });

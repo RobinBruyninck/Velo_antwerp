@@ -61,8 +61,12 @@ export function RideTimerLine() {
   );
 }
 
-/** Sheet while riding: the timer, where you started, and where you can return the bike. */
-export function RidePanel({ onOpenStation }: { onOpenStation: (station: Station) => void }) {
+/**
+ * Everything about your ride, without a scroll container (the sheet and the Rit tab bring
+ * their own). Riding: timer, start station, where to put the bike back. Not riding: where
+ * to take a bike, with "Fiets nemen" in one tap when you stand at a station.
+ */
+export function RideContent({ onOpenStation }: { onOpenStation: (station: Station) => void }) {
   const { ride, checkin, cancelRide } = useRide();
   const { stations, getStation } = useStations();
   const { coords, isReal } = useUserLocation();
@@ -70,58 +74,78 @@ export function RidePanel({ onOpenStation }: { onOpenStation: (station: Station)
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
 
-  const withPlace = useMemo(
+  const riding = ride !== null;
+  // Riding: stations with a free place. Not riding: stations with a bike.
+  const nearby = useMemo(
     () =>
       sortByDistance(
-        stations.filter((s) => s.isOpen && s.emptySlots > 0),
+        stations.filter((s) => s.isOpen && (riding ? s.emptySlots : s.freeBikes) > 0),
         coords,
       ).slice(0, 5),
-    [stations, coords],
+    [stations, coords, riding],
   );
-  if (!ride) return null;
+  const here = isReal && nearby[0] && nearby[0].distance < AT_STATION_METRES ? nearby[0] : null;
+  const from = ride ? getStation(ride.stationId) : undefined;
 
-  const from = getStation(ride.stationId);
-  const here =
-    isReal && withPlace[0] && withPlace[0].distance < AT_STATION_METRES ? withPlace[0] : null;
-
-  async function park(station: Station) {
+  async function act(station: Station) {
     setBusy(true);
-    const error = await checkin(station.id, "dropoff");
+    const error = await checkin(station.id, riding ? "dropoff" : "pickup");
     setBusy(false);
     if (error) {
       warning();
       setMessage(error);
-    } else success();
+    } else {
+      success();
+      setMessage(null);
+    }
   }
 
   return (
-    <BottomSheetScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
-      <View style={styles.card} accessibilityLabel={`Rit bezig, ${formatDuration(elapsed)}`}>
-        <View style={styles.cardTop}>
-          <SymbolView name="bicycle" tintColor={colors.black} size={20} weight="bold" />
-          <Text style={styles.cardLabel}>Rit bezig</Text>
+    <View style={styles.content}>
+      <LastRideCard />
+
+      {ride ? (
+        <View style={styles.card} accessibilityLabel={`Rit bezig, ${formatDuration(elapsed)}`}>
+          <View style={styles.cardTop}>
+            <SymbolView name="bicycle" tintColor={colors.black} size={20} weight="bold" />
+            <Text style={styles.cardLabel}>Rit bezig</Text>
+          </View>
+          <Text style={styles.cardTime}>{formatDuration(elapsed)}</Text>
+          <Text style={styles.cardSub} numberOfLines={2}>
+            Vertrokken {from ? `aan ${from.name} ` : ""}om {formatTime(new Date(ride.startedAt))}
+          </Text>
         </View>
-        <Text style={styles.cardTime}>{formatDuration(elapsed)}</Text>
-        <Text style={styles.cardSub} numberOfLines={2}>
-          Vertrokken {from ? `aan ${from.name} ` : ""}om {formatTime(new Date(ride.startedAt))}
-        </Text>
-      </View>
+      ) : (
+        <View style={styles.idle}>
+          <Text style={styles.idleTitle}>Geen rit bezig</Text>
+          <Text style={styles.hint}>
+            Neem een fiets aan een station. Je rit start meteen, met een timer.
+          </Text>
+        </View>
+      )}
 
       {here ? (
         <Button
-          label={`Fiets zetten in ${here.name}`}
-          onPress={() => park(here)}
+          label={`${riding ? "Fiets zetten" : "Fiets nemen"} in ${here.name}`}
+          icon="bicycle"
+          onPress={() => act(here)}
           loading={busy}
           disabled={busy}
         />
       ) : (
-        <Text style={styles.hint}>Zet je fiets in een station met een vrije plaats.</Text>
+        <Text style={styles.hint}>
+          {riding
+            ? "Ga naar een station met een vrije plaats om je fiets te zetten."
+            : "Ga naar een station met fietsen om er een te nemen."}
+        </Text>
       )}
       {message ? <Text style={styles.hint}>{message}</Text> : null}
 
       <View style={styles.list}>
-        <Text style={styles.sectionLabel}>Vrije plaatsen dichtbij</Text>
-        {withPlace.map((s) => (
+        <Text style={styles.sectionLabel}>
+          {riding ? "Vrije plaatsen dichtbij" : "Fietsen dichtbij"}
+        </Text>
+        {nearby.map((s) => (
           <StationListItem
             key={s.id}
             station={s}
@@ -131,7 +155,18 @@ export function RidePanel({ onOpenStation }: { onOpenStation: (station: Station)
         ))}
       </View>
 
-      <Button label="Rit stoppen zonder op te slaan" variant="secondary" onPress={cancelRide} />
+      {riding ? (
+        <Button label="Rit stoppen zonder op te slaan" variant="secondary" onPress={cancelRide} />
+      ) : null}
+    </View>
+  );
+}
+
+/** The ride inside the map's bottom sheet. */
+export function RidePanel({ onOpenStation }: { onOpenStation: (station: Station) => void }) {
+  return (
+    <BottomSheetScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
+      <RideContent onOpenStation={onOpenStation} />
     </BottomSheetScrollView>
   );
 }
@@ -185,7 +220,10 @@ const styles = StyleSheet.create({
     fontVariant: ["tabular-nums"],
   },
 
-  body: { paddingHorizontal: space.l, paddingBottom: space.xxl, gap: space.l },
+  body: { paddingHorizontal: space.l, paddingBottom: space.xxl },
+  content: { gap: space.l },
+  idle: { padding: space.l, borderRadius: radius.m, backgroundColor: colors.fill, gap: space.xs },
+  idleTitle: { ...type.headline, color: colors.black },
   card: { padding: space.l, borderRadius: radius.m, backgroundColor: colors.neon, gap: 2 },
   cardTop: { flexDirection: "row", alignItems: "center", gap: space.s },
   cardLabel: { ...type.headline, color: colors.black },

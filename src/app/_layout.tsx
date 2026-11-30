@@ -35,8 +35,7 @@ function RootStack() {
       }}
     >
       <Stack.Protected guard={signedIn}>
-        <Stack.Screen name="index" />
-        <Stack.Screen name="profile" />
+        <Stack.Screen name="(tabs)" />
         <Stack.Screen name="credits" />
       </Stack.Protected>
       <Stack.Protected guard={!signedIn}>

@@ -1,5 +1,4 @@
 import BottomSheet, { BottomSheetFlatList, BottomSheetView } from "@gorhom/bottom-sheet";
-import { router } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { useEffect, useMemo, useRef, useState, type ComponentRef } from "react";
 import {
@@ -63,6 +62,9 @@ function SectionTitle({ children, right }: { children: string; right?: string })
   );
 }
 
+/** Height of the iOS tab bar above the home indicator. */
+const TAB_BAR_HEIGHT = 49;
+
 export default function HomeScreen() {
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
@@ -90,9 +92,16 @@ export default function HomeScreen() {
 
   const searchTop = insets.top + space.s;
   const topInset = searchTop + TOUCH + space.s;
+  // The native tab bar covers the bottom of the screen, except while navigating (then it hides).
+  const tabsVisible = nav.phase !== "active";
+  const barSpace = tabsVisible ? TAB_BAR_HEIGHT + insets.bottom : 0;
   const snapPoints = useMemo(
-    () => [200 + insets.bottom, Math.round(height * 0.52), height - topInset - space.m],
-    [height, insets.bottom, topInset],
+    () => [
+      tabsVisible ? 190 : 200 + insets.bottom,
+      Math.round(height * 0.52) - barSpace,
+      height - topInset - space.m - barSpace,
+    ],
+    [height, insets.bottom, topInset, tabsVisible, barSpace],
   );
 
   const navigating = nav.phase !== "idle";
@@ -351,7 +360,7 @@ export default function HomeScreen() {
               onPress={() => openStation(item)}
             />
           )}
-          contentContainerStyle={{ paddingBottom: insets.bottom + space.xl }}
+          contentContainerStyle={{ paddingBottom: space.xl }}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
           refreshControl={
@@ -399,7 +408,7 @@ export default function HomeScreen() {
         routeDone={split?.done ?? null}
         arrows={split?.arrows}
         follow={follow}
-        bottomInset={snapPoints[sheetIndex] ?? snapPoints[0]}
+        bottomInset={(snapPoints[sheetIndex] ?? snapPoints[0]) + barSpace}
         topInset={topInset}
       />
 
@@ -418,13 +427,6 @@ export default function HomeScreen() {
         <NavBanner nav={nav} top={searchTop} />
       ) : navigating ? null : (
         <View style={[styles.top, { top: searchTop }]} pointerEvents="box-none">
-          <IconButton
-            icon="person.fill"
-            label="Profiel"
-            variant="floating"
-            size={TOUCH + space.s}
-            onPress={() => router.push("/profile")}
-          />
           <View style={[styles.search, floating]}>
             <SymbolView
               name="magnifyingglass"
@@ -468,6 +470,7 @@ export default function HomeScreen() {
         ref={sheetRef}
         index={0}
         snapPoints={snapPoints}
+        bottomInset={barSpace}
         enableDynamicSizing={false}
         animatedPosition={sheetPosition}
         onChange={(i) => {
