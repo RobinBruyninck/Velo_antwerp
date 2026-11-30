@@ -39,7 +39,8 @@ export async function searchPlaces(query: string, near: Coords): Promise<Place[]
   return (data.features ?? []).map((f) => ({
     id: `place:${f.id}`,
     name: f.properties.name ?? f.properties.full_address ?? query,
-    address: f.properties.place_formatted ?? "",
+    // "2000 Antwerpen, Provincie Antwerpen, België" → "2000 Antwerpen"
+    address: (f.properties.place_formatted ?? "").split(",")[0].trim(),
     latitude: f.geometry.coordinates[1],
     longitude: f.geometry.coordinates[0],
   }));
