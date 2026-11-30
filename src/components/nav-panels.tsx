@@ -340,7 +340,7 @@ const styles = StyleSheet.create({
   onRouteText: { ...type.headline, color: colors.black },
   headerTitle: { ...type.title2, color: colors.black },
 
-  panel: { paddingHorizontal: space.l, gap: space.l },
+  panel: { gap: space.l },
   loading: {
     flexDirection: "row",
     alignItems: "center",

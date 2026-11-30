@@ -1,14 +1,11 @@
 import { useMemo, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { BottomSheetScrollView } from "@gorhom/bottom-sheet";
 
 import { Button } from "@/components/button";
-import { CapacityBar } from "@/components/capacity-bar";
 import { IconButton } from "@/components/icon-button";
-import { StatusBanner } from "@/components/status-banner";
 import { colors, radius, type } from "@/constants/theme";
 import type { Station } from "@/lib/citybikes";
-import { distance, formatDistance, formatTime } from "@/lib/geo";
+import { distance, formatDistance } from "@/lib/geo";
 import { success, warning } from "@/lib/haptics";
 import { StatusDot } from "@/components/status-dot";
 import { nearestAlternative, STATUS_LABEL, statusFor } from "@/lib/stations";
@@ -19,7 +16,7 @@ import { useSelection } from "@/providers/selection-provider";
 import { useStations } from "@/providers/stations-provider";
 import { useUserData, type CheckinKind } from "@/providers/user-data-provider";
 
-/** Draggable top of the sheet when a station is open: name, number, close and save. */
+/** Top of the station card: name, number, status, save and close. */
 export function StationDetailHeader({
   station,
   onClose,
@@ -66,7 +63,7 @@ export function StationDetailHeader({
   );
 }
 
-/** Scrollable body: the numbers that decide, the route, and the check-in. */
+/** Compact body for the floating card: two numbers, a way out if it is empty or full, two actions. */
 export function StationDetailBody({
   station,
   onSelect,
@@ -81,7 +78,7 @@ export function StationDetailBody({
   const riding = ride !== null;
   const { select } = useSelection();
   const { preview } = useNav();
-  const [busy, setBusy] = useState<CheckinKind | null>(null);
+  const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
 
   const status = statusFor(station);
@@ -92,25 +89,33 @@ export function StationDetailBody({
     [status, station, stations, need],
   );
   const away = isReal ? distance(coords, station) : null;
+  const kind: CheckinKind = riding ? "dropoff" : "pickup";
+  const blockedReason = !canSave
+    ? "Log in om je ritten bij te houden."
+    : !station.isOpen
+      ? "Dit station is gesloten."
+      : riding && station.emptySlots === 0
+        ? "Geen vrije plaats hier."
+        : !riding && station.freeBikes === 0
+          ? "Geen fietsen hier."
+          : null;
 
-  async function checkin(kind: CheckinKind) {
-    setBusy(kind);
+  async function checkin() {
+    setBusy(true);
     const error = await saveCheckin(station.id, kind);
-    setBusy(null);
+    setBusy(false);
     if (error) {
       warning();
       setMessage(error);
     } else {
       success();
-      // Close the station: the ride panel (or the ride summary) takes over the sheet.
+      // Close the station: the map shows the ride (or the summary) again.
       select(null);
     }
   }
 
   return (
-    <BottomSheetScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
-      <StatusBanner />
-
+    <View style={styles.body}>
       <View style={styles.stats}>
         <View style={styles.stat}>
           <Text style={styles.statNumber}>{station.freeBikes}</Text>
@@ -124,13 +129,6 @@ export function StationDetailBody({
         </View>
       </View>
 
-      <View style={styles.capacity}>
-        <CapacityBar bikes={station.freeBikes} capacity={station.capacity} />
-        <Text style={styles.caption}>
-          {station.capacity} plaatsen · bijgewerkt {formatTime(station.updatedAt)}
-        </Text>
-      </View>
-
       {alternative ? (
         <Pressable
           onPress={() => onSelect(alternative)}
@@ -140,58 +138,38 @@ export function StationDetailBody({
         >
           <View style={styles.altText}>
             <Text style={styles.altKicker}>
-              {STATUS_LABEL[status]}. Dichtstbij met{" "}
-              {need === "bike" ? "fietsen" : "vrije plaatsen"}
+              Dichtstbij met {need === "bike" ? "fietsen" : "vrije plaatsen"}
             </Text>
             <Text style={styles.altName} numberOfLines={1}>
               {alternative.name}
             </Text>
           </View>
-          <View style={styles.altRight}>
-            <Text style={styles.altCount}>
-              {need === "bike" ? alternative.freeBikes : alternative.emptySlots}
-            </Text>
-            <Text style={styles.altMeta}>{formatDistance(alternative.distance)}</Text>
-          </View>
+          <Text style={styles.altMeta}>{formatDistance(alternative.distance)}</Text>
         </Pressable>
       ) : null}
 
-      {/* One action: take a bike, or (while riding) put it back. */}
-      <Button
-        label={riding ? "Fiets zetten" : "Fiets nemen"}
-        icon="bicycle"
-        onPress={() => checkin(riding ? "dropoff" : "pickup")}
-        loading={busy !== null}
-        disabled={
-          busy !== null ||
-          !canSave ||
-          !station.isOpen ||
-          (riding ? station.emptySlots === 0 : station.freeBikes === 0)
-        }
-      />
-      <Text style={styles.caption}>
-        {message ??
-          (!canSave
-            ? "Log in om je ritten bij te houden."
-            : !station.isOpen
-              ? "Dit station is gesloten."
-              : riding && station.emptySlots === 0
-                ? "Geen vrije plaats. Kies een ander station."
-                : !riding && station.freeBikes === 0
-                  ? "Geen fietsen. Kies een ander station."
-                  : riding
-                    ? "Je rit stopt en wordt bewaard."
-                    : "Je rit start meteen.")}
-      </Text>
-
-      <Button
-        label="Fiets erheen"
-        icon="arrow.triangle.turn.up.right.diamond.fill"
-        trailing={away !== null ? formatDistance(away) : undefined}
-        onPress={() => preview(station, "cycling")}
-        variant="secondary"
-      />
-    </BottomSheetScrollView>
+      <View style={styles.actions}>
+        {/* One action: take a bike, or (while riding) put it back. */}
+        <Button
+          label={riding ? "Fiets zetten" : "Fiets nemen"}
+          icon="bicycle"
+          onPress={checkin}
+          loading={busy}
+          disabled={busy || blockedReason !== null}
+          style={styles.action}
+        />
+        <Button
+          label={away !== null ? formatDistance(away) : "Route"}
+          icon="arrow.triangle.turn.up.right.diamond.fill"
+          onPress={() => preview(station, "cycling")}
+          variant="secondary"
+          style={styles.action}
+        />
+      </View>
+      {message || blockedReason ? (
+        <Text style={styles.caption}>{message ?? blockedReason}</Text>
+      ) : null}
+    </View>
   );
 }
 
@@ -209,42 +187,32 @@ const styles = StyleSheet.create({
   statusText: { ...type.callout, color: colors.black },
   error: { ...type.footnote, color: colors.black, marginTop: 4 },
 
-  body: { paddingHorizontal: 16, paddingBottom: 40, gap: 16 },
+  body: { gap: 12 },
   stats: { flexDirection: "row", gap: 8 },
   stat: {
     flex: 1,
     borderRadius: radius.m,
-    padding: 14,
-    gap: 0,
+    paddingVertical: 10,
+    paddingHorizontal: 14,
     backgroundColor: colors.fill,
   },
-  statNumber: { ...type.figure, color: colors.black },
-  statLabel: { ...type.headline, color: colors.black },
-  capacity: { gap: 8 },
-  caption: { ...type.footnote, color: colors.text2 },
-
+  statNumber: { ...type.title1, color: colors.black, fontVariant: ["tabular-nums"] },
+  statLabel: { ...type.callout, color: colors.black },
+  caption: { ...type.callout, color: colors.text2 },
   alt: {
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
-    padding: 14,
+    paddingVertical: 10,
+    paddingHorizontal: 14,
     borderRadius: radius.m,
     backgroundColor: colors.black,
   },
   altPressed: { opacity: 0.85 },
-  altText: { flex: 1, gap: 2 },
+  altText: { flex: 1 },
   altKicker: { ...type.footnote, color: colors.white, opacity: 0.7 },
   altName: { ...type.headline, color: colors.white },
-  altRight: { alignItems: "flex-end" },
-  altCount: { ...type.title2, color: colors.white },
-  altMeta: { ...type.footnote, color: colors.white, opacity: 0.7 },
-
-  section: { gap: 8, marginTop: 4 },
-  sectionLabel: {
-    ...type.label,
-    color: colors.text2,
-    textTransform: "uppercase",
-  },
-  row: { flexDirection: "row", gap: 8 },
-  flex: { flex: 1, paddingHorizontal: 8 },
+  altMeta: { ...type.callout, color: colors.white },
+  actions: { flexDirection: "row", gap: 8 },
+  action: { flex: 1, paddingHorizontal: 8 },
 });

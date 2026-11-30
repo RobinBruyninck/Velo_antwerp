@@ -1,7 +1,7 @@
 # PLAN.md · **Velo Antwerpen**
 
 Minor Visual Code · AP · Robin Bruyninckx · opdracht 2 (MONO-02)
-Status: **fase 3, bouwen**. Kaart met bottom sheet, navigatie in de app (Mapbox), login (e-mail + Google), favorieten en check-ins staan. Onboarding volgt.
+Status: **fase 3, bouwen**. Kaart met zwevende kaartjes en een tabbalk, navigatie in de app (Mapbox), login (e-mail + Google), favorieten, ritten en check-ins staan. Onboarding volgt.
 
 ---
 
@@ -83,17 +83,19 @@ Capaciteit per station = `free_bikes + empty_slots`, tussen 11 en 36 plaatsen. D
 
 **Herontwerp (29/11/2026):** map-first, zoals de beste mobiliteitsapps. Eén startscherm met de kaart en een sleepbare sheet in plaats van een tabbalk. Minder schermen, minder tikken.
 
+**Herontwerp 2 (30/11/2026):** het sleeppaneel was te druk en nam te veel kaart weg naast de tabbalk. Nu: geen sleeppaneel meer, maar één zwevend kaartje boven de tabbalk. Zoeken opent een wit scherm met adressen, opgeslagen stations en "In de buurt". De uitleg van de bolletjes staat in de Help-tab.
+
 | # | Scherm | Route | Inhoud | API / Supabase |
 |---|---|---|---|---|
 | 0 | **Onboarding** (first open, volgt) | `/onboarding` | 3 schermen: wat de app doet, wat de bolletjes betekenen, toestemming voor je locatie | — |
 | 1 | **Login** | `/login` | zwart-witfoto van de kathedraal met pixelrand, e-mail + wachtwoord, Log in / Account maken, Doorgaan met Google | Supabase Auth |
-| 2 | **Kaart** (start) | `/` | lichte, ontkleurde kaart met alle stations; zwevende zoekbalk + profielknop bovenaan; knop Mijn locatie; **bottom sheet** (zie hieronder) | API (stations), locatie, Supabase favourites |
-| 2a | ↳ Sheet: overzicht | (in `/`) | legende van de bolletjes, beste keuze dichtbij (neon label), opgeslagen stations, lijst "In de buurt" met fietsen en vrije plaatsen per station, pull-to-refresh | API + favourites |
-| 2b | ↳ Sheet: station | (in `/`) | naam, nummer en status, grote cijfers voor fietsen en vrije plaatsen, capaciteitsbalk, alternatief als het leeg of vol is, één knop **Fiets nemen** (of **Fiets zetten** tijdens een rit), **Fiets erheen** (fietsroute), bewaren | API (cache), favourites + checkins |
-| 2d | ↳ Sheet: bestemming | (in `/`) | adres zoeken in de zoekbalk → reis in 3 stappen die je rit volgen: **1. neem een fiets** in het dichtstbijzijnde station met fietsen (Toon station → Fiets nemen), **2. fiets** naar het aanbevolen station bij je bestemming (min. 2 vrije plaatsen, met navigatie), **3. wandel** naar je bestemming (enkel de tijd, geen wandelnavigatie). Huidige stap in neon, andere stations bij je bestemming | Mapbox Geocoding + Directions + API (cache) |
-| 2e | ↳ Sheet: rit bezig | (in `/`) | na **Fiets nemen**: neon kaart met lopende timer en vertrekstation, neon balk "Rit bezig · 12:34" over de kaart, stations met vrije plaatsen dichtbij, **Fiets gezet** in één tik als je bij een station staat (binnen 60 m), rit stoppen; na **Fiets gezet**: "Rit klaar · 14 min, van A naar B". De rit blijft bewaard als de app sluit (AsyncStorage) | checkins + API (cache) |
-| 2c | ↳ Sheet: routevoorbeeld | (in `/`) | echte fietsroute op de kaart, minuten, afstand, aankomstuur, live aantal op het station, **Start**. Geen wandelroutes: het is een fietsapp | Mapbox Directions |
-| 2d | ↳ Navigatie | (in `/`) | instructiebalk bovenaan (pijl, afstand tot de afslag, instructie), kaart volgt je, sheet met resterende tijd en afstand, live aantal op het station, waarschuwing als het intussen leeg of vol is, Stop | Mapbox + gps |
+| 2 | **Kaart** (tab, start) | `/` | lichte, ontkleurde kaart met alle stations als bolletjes; zwevende zoekbalk bovenaan; daaronder rit-balk, meldingen en knop Mijn locatie; één zwevend kaartje boven de tabbalk | API |
+| 2a | ↳ Kaartje: in de buurt | (in `/`) | swipebare kaartjes met de 8 dichtstbijzijnde stations (met fietsen, of tijdens een rit met vrije plaatsen); het eerste is de beste keuze (neon label); swipen zet het station in neon op de kaart, tikken opent het | API (cache) |
+| 2b | ↳ Kaartje: station | (in `/`) | naam, nummer en status, twee cijfers (fietsen, vrije plaatsen), alternatief als het leeg of vol is, **Fiets nemen** (of **Fiets zetten**) en een routeknop naast elkaar, bewaren, sluiten | API (cache), favourites + checkins |
+| 2d | ↳ Kaartje: bestemming | (in `/`) | adres zoeken in de zoekbalk → reis in 3 stappen die je rit volgen: **1. neem een fiets** in het dichtstbijzijnde station met fietsen (Toon station → Fiets nemen), **2. fiets** naar het aanbevolen station bij je bestemming (min. 2 vrije plaatsen, met navigatie), **3. wandel** naar je bestemming (enkel de tijd, geen wandelnavigatie). Huidige stap in neon, andere stations bij je bestemming | Mapbox Geocoding + Directions + API (cache) |
+| 2e | ↳ Rit bezig | (in `/` en `/ride`) | na **Fiets nemen**: neon balk "Rit bezig · 12:34" onder de zoekbalk, de kaartjes tonen stations met vrije plaatsen, de Rit-tab toont timer, vertrekstation en **Fiets zetten**; na **Fiets zetten**: "Rit klaar · 14 min, van A naar B". De rit blijft bewaard als de app sluit (AsyncStorage) | checkins + API (cache) |
+| 2c | ↳ Kaartje: routevoorbeeld | (in `/`) | echte fietsroute op de kaart, minuten, afstand, aankomstuur, live aantal op het station, **Start**. Geen wandelroutes: het is een fietsapp | Mapbox Directions |
+| 2d | ↳ Navigatie | (in `/`) | instructiebalk bovenaan (pijl, afstand tot de afslag, instructie), kaart volgt je, kaartje met resterende tijd en afstand, live aantal op het station, waarschuwing als het intussen leeg of vol is, Stop | Mapbox + gps |
 | 2e | ↳ Aangekomen | (in `/`) | "Je bent er", live aantallen, check-in met één tik | API + checkins |
 | 3 | **Profiel** (tab) | `/profile` | ritten, X/323 stations met blokjesbalk, meest gebruikt station, opgeslagen stations, naam | profiles + checkins + favourites |
 | 3b | **Rit** (tab) | `/ride` | lopende rit met timer en Fiets zetten, of Fiets nemen; stations dichtbij (tik = toon op kaart); samenvatting na de rit | checkins + API (cache) |
@@ -101,7 +103,7 @@ Capaciteit per station = `free_bikes + empty_slots`, tussen 11 en 36 plaatsen. D
 | 3d | **Meer** (tab) | `/more` | account, credits en bronnen, Velo Antwerpen, over de app, uitloggen | — |
 | 4 | **Credits** (vanuit Meer) | `/credits` | bron van de data, fotografen en licenties, letter | — |
 
-**Sheet:** `@gorhom/bottom-sheet` met drie standen (klein, half, groot). Slepen en scrollen lopen in elkaar over. Zoeken opent de sheet groot, een route halfhoog, navigeren klein.
+**Kaartjes:** `FloatingCard` (wit, 20 pt hoeken, één schaduw, komt van onder in beeld) en `StationCarousel` (horizontaal swipen, één station per kaartje).
 
 **Tabbalk onderaan (native iOS, `NativeTabs`):** Kaart · Rit · Profiel · Help · Meer. Tijdens het navigeren verdwijnt de tabbalk. Het Rit-icoon is gevuld zolang een rit bezig is.
 
@@ -115,19 +117,17 @@ App openen
   ▼
 Ingelogd? ──nee──▶ Login (e-mail of Google) ──▶ sessie bewaard
   ▼
-Kaart (sheet klein): beste keuze dichtbij staat meteen in beeld
-  ├─ legende: half gevuld = fietsen en plaatsen, open = leeg, zwart = vol
-  ├─ sheet omhoog → opgeslagen + in de buurt, filter minstens X
-  ├─ zoekbalk → sheet groot, resultaten terwijl je typt
-  └─ tik op marker of station
-        ▼
-     Sheet: station
+Kaart: zwevend kaartje met de beste keuze dichtbij staat meteen in beeld
+  ├─ kaartje opzij swipen → volgend station dichtbij (neon op de kaart)
+  ├─ zoekbalk → wit zoekscherm: adressen, opgeslagen, in de buurt
+  └─ tik op een bolletje of kaartje
+     Kaartje: station
         ├─ Fiets erheen → Start → navigatie → Je bent er → check-in
         ├─ Bewaren → opgeslagen (Supabase)
         ├─ Fiets nemen → rit bezig (timer) → Fiets zetten → rit klaar
         └─ leeg/vol → tik op het alternatief
   ▼
-Profielknop → voortgang, opgeslagen, instellingen, uitloggen
+Tabbalk → Kaart · Rit · Profiel · Help · Meer (uitloggen staat onder Meer)
 ```
 
 ## 7. States
@@ -180,8 +180,8 @@ Profielknop → voortgang, opgeslagen, instellingen, uitloggen
 - `@supabase/supabase-js` + AsyncStorage voor de sessie; `expo-web-browser` + `expo-auth-session` (`makeRedirectUri`) voor Google.
 - `expo-location` (afstand met de haversineformule), `react-native-maps`, `expo-image`, `@expo-google-fonts/inter-tight`.
 - Eén `StationsProvider` (Context): fetch, cache, verversen (max. 1×/min), offline-fallback.
-- Design system in `src/constants/theme.ts` (kleuren, typeschaal, radius, elevation) en herbruikbare componenten: `BottomSheet`, `StationMap` (+ webversie), `StatusDot`, `MapLegend`, `StationListItem`, `StationDetail`, `CapacityBar`, `Button`, `IconButton`, `StatusBanner`, `ListSkeleton`.
-- `@gorhom/bottom-sheet` (op gesture-handler + reanimated) voor de sheet, `@expo/ui` voor de native segmentcontrol, `expo-haptics` voor trillingen, `react-native-maps` Polyline voor de route (allemaal in Expo Go).
+- Design system in `src/constants/theme.ts` (kleuren, typeschaal, radius, elevation) en herbruikbare componenten: `FloatingCard`, `StationCarousel`, `StationMap` (+ webversie), `StatusDot`, `StationListItem`, `StationDetail`, `Button`, `IconButton`, `StatusBanner`.
+- reanimated voor de in- en uitgaande kaartjes, `expo-router/unstable-native-tabs` voor de tabbalk, `react-native-svg` voor het Google-logo, `expo-haptics` voor trillingen, `react-native-maps` Polyline voor de route (allemaal in Expo Go).
 - Mapbox Geocoding API (v6) voor adressen (`src/lib/geocoding.ts`, max. 1 verzoek per typpauze van 350 ms, beperkt tot Antwerpen), stationskeuze bij een bestemming in `stationsForDestination` (`src/lib/stations.ts`).
 - Mapbox Directions API voor routes (`src/lib/directions.ts`), routevoortgang en afwijking in `src/lib/route-progress.ts`, toestandsmachine in `NavigationProvider` (idle → preview → active → arrived).
 - Niet gebruikt: `@rnmapbox/maps` (vraagt een development build, werkt niet in Expo Go).
@@ -210,7 +210,7 @@ Profielknop → voortgang, opgeslagen, instellingen, uitloggen
 
 ## 12. Volgende stap
 
-1. Herontwerp testen op de iPhone (sheet slepen, markers, haptics) en bijsturen.
+1. Herontwerp 2 testen op de iPhone (kaartjes swipen, station openen, zoeken, tabbalk) en bijsturen.
 2. Onboarding (3 schermen) bij de eerste keer openen.
 3. Google-login afwerken: test users (wacht op antwoord leerkracht).
 4. Navigatie buiten testen met een Mapbox-token: met de fiets, afwijken, aankomen, en een bestemming (fiets nemen → fietsen → fiets zetten).

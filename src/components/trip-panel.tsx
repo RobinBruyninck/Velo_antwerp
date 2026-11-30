@@ -1,6 +1,5 @@
-import { BottomSheetScrollView } from "@gorhom/bottom-sheet";
 import { SymbolView, type SFSymbol } from "expo-symbols";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { Button } from "@/components/button";
 import { IconButton } from "@/components/icon-button";
@@ -136,7 +135,7 @@ export function TripBody({
   const others = options.filter((s) => s.id !== dock?.id);
 
   return (
-    <BottomSheetScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
+    <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
       <View style={styles.steps}>
         <Step
           n={1}
@@ -220,7 +219,7 @@ export function TripBody({
           </View>
         </>
       ) : null}
-    </BottomSheetScrollView>
+    </ScrollView>
   );
 }
 
@@ -252,7 +251,7 @@ const styles = StyleSheet.create({
   headerSub: { ...type.footnote, color: colors.text2 },
   headerTitle: { ...type.title2, color: colors.black },
 
-  body: { paddingHorizontal: space.l, paddingBottom: space.xxl, gap: space.l },
+  body: { gap: space.l, paddingBottom: space.xs },
   steps: { gap: space.m },
   step: { flexDirection: "row", alignItems: "flex-start", gap: space.m },
   stepNext: { opacity: 0.55 },

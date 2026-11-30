@@ -1,4 +1,3 @@
-import { BottomSheetScrollView } from "@gorhom/bottom-sheet";
 import { SymbolView } from "expo-symbols";
 import { useEffect, useMemo, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
@@ -30,14 +29,14 @@ function useElapsed(ride: Ride | null) {
 }
 
 /** Floating neon bar over the map while a ride is going on. */
-export function RideBar({ top, onPress }: { top: number; onPress: () => void }) {
+export function RideBar({ onPress }: { onPress: () => void }) {
   const { ride } = useRide();
   const elapsed = useElapsed(ride);
   if (!ride) return null;
   return (
     <Pressable
       onPress={onPress}
-      style={({ pressed }) => [styles.bar, floating, { top }, pressed && styles.pressed]}
+      style={({ pressed }) => [styles.bar, floating, pressed && styles.pressed]}
       accessibilityRole="button"
       accessibilityLabel={`Rit bezig, ${formatDuration(elapsed)}. Toon je rit`}
     >
@@ -162,15 +161,6 @@ export function RideContent({ onOpenStation }: { onOpenStation: (station: Statio
   );
 }
 
-/** The ride inside the map's bottom sheet. */
-export function RidePanel({ onOpenStation }: { onOpenStation: (station: Station) => void }) {
-  return (
-    <BottomSheetScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
-      <RideContent onOpenStation={onOpenStation} />
-    </BottomSheetScrollView>
-  );
-}
-
 /** Short summary right after "Fiets zetten". */
 export function LastRideCard() {
   const { lastRide, dismissLastRide } = useRide();
@@ -199,8 +189,7 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.85 },
 
   bar: {
-    position: "absolute",
-    alignSelf: "center",
+    alignSelf: "flex-start",
     flexDirection: "row",
     alignItems: "center",
     gap: space.s,
@@ -220,7 +209,6 @@ const styles = StyleSheet.create({
     fontVariant: ["tabular-nums"],
   },
 
-  body: { paddingHorizontal: space.l, paddingBottom: space.xxl },
   content: { gap: space.l },
   idle: { padding: space.l, borderRadius: radius.m, backgroundColor: colors.fill, gap: space.xs },
   idleTitle: { ...type.headline, color: colors.black },
