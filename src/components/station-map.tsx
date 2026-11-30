@@ -32,7 +32,7 @@ type Props = {
   /** While navigating: direction arrows on the route ahead. */
   arrows?: RouteArrow[];
   /** While navigating: follow the user, heading up. */
-  follow: { user: Coords; heading: number | null } | null;
+  follow: { user: Coords; heading: number | null; speed?: number | null } | null;
   /** Height of the sheet covering the bottom of the map. */
   bottomInset: number;
   topInset: number;
@@ -225,6 +225,10 @@ export function StationMap({
   const followLat = follow?.user.latitude;
   const followLng = follow?.user.longitude;
   const followHeading = follow?.heading ?? null;
+  // Faster means zooming out and looking further ahead: on a bike you need to see the next turn.
+  // Bucketed, so small speed changes do not move the camera.
+  const followSpeed = follow?.speed ?? 0;
+  const pace = followSpeed >= 5.5 ? 2 : followSpeed >= 3 ? 1 : 0;
   const wasFollowing = useRef(false);
   useEffect(() => {
     if (followLat === undefined || followLng === undefined) {
@@ -240,15 +244,15 @@ export function StationMap({
       {
         // Look ahead: centre a bit in front of you, so you sit low on the screen
         // and see more of the street you are heading into.
-        center: followHeading === null ? user : ahead(user, followHeading, 40),
+        center: followHeading === null ? user : ahead(user, followHeading, [35, 55, 80][pace]),
         heading: followHeading ?? undefined,
         // Tilted and close, like a navigation screen: you see the street ahead of you.
         pitch: 45,
-        zoom: 17.5,
+        zoom: [17.5, 17, 16.5][pace],
       },
       { duration: 500 },
     );
-  }, [followLat, followLng, followHeading]);
+  }, [followLat, followLng, followHeading, pace]);
 
   return (
     <MapView

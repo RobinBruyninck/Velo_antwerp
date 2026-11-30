@@ -5,7 +5,7 @@ import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 import { Button } from "@/components/button";
 import { RideTimerLine } from "@/components/ride";
 import { IconButton } from "@/components/icon-button";
-import { colors, floating, radius, space, type } from "@/constants/theme";
+import { colors, floating, radius, space, TOUCH, type } from "@/constants/theme";
 import { success, warning } from "@/lib/haptics";
 import {
   arrivalTime,
@@ -189,7 +189,11 @@ export function NavBanner({
         )}
         <View style={styles.bannerText}>
           <Text style={styles.bannerDistance}>
-            {orient ? turnText(rel) : formatNavDistance(nav.progress.toManeuver)}
+            {orient
+              ? turnText(rel)
+              : nav.progress.toManeuver <= 15
+                ? "Nu"
+                : formatNavDistance(nav.progress.toManeuver)}
           </Text>
           <Text style={styles.bannerInstruction} numberOfLines={2}>
             {nav.rerouting
@@ -221,7 +225,8 @@ export function NavBanner({
 }
 
 export function ActiveNavPanel({ nav }: { nav: Extract<NavState, { phase: "active" }> }) {
-  const { stop } = useNav();
+  const { stop, voiceOn, setVoiceOn } = useNav();
+  const kmh = nav.speed !== null && nav.speed >= 1 ? Math.round(nav.speed * 3.6) : null;
   const { ride } = useRide();
   const station = useDestination(nav.destination.id);
   // Riding: you need a free place there. Not riding: you need a bike there.
@@ -239,6 +244,7 @@ export function ActiveNavPanel({ nav }: { nav: Extract<NavState, { phase: "activ
           <Text style={styles.figure}>{formatMinutes(nav.progress.eta)}</Text>
           <Text style={styles.muted}>
             {formatNavDistance(nav.progress.remaining)} · aankomst {arrivalTime(nav.progress.eta)}
+            {kmh !== null ? ` · ${kmh} km/u` : ""}
           </Text>
         </View>
         {station ? (
@@ -251,7 +257,17 @@ export function ActiveNavPanel({ nav }: { nav: Extract<NavState, { phase: "activ
         </Text>
       ) : null}
       <RideTimerLine />
-      <Button label="Stop navigatie" variant="secondary" onPress={stop} />
+      <View style={styles.navActions}>
+        <Button label="Stop navigatie" variant="secondary" onPress={stop} style={styles.flex} />
+        {/* Spoken directions: neon when on. */}
+        <IconButton
+          icon={voiceOn ? "speaker.wave.2.fill" : "speaker.slash.fill"}
+          label={voiceOn ? "Stem uitzetten" : "Stem aanzetten"}
+          selected={voiceOn}
+          onPress={() => setVoiceOn(!voiceOn)}
+          size={TOUCH + 10}
+        />
+      </View>
     </View>
   );
 }
@@ -341,6 +357,8 @@ const styles = StyleSheet.create({
   headerTitle: { ...type.title2, color: colors.black },
 
   panel: { gap: space.l },
+  navActions: { flexDirection: "row", alignItems: "center", gap: space.s },
+  flex: { flex: 1 },
   loading: {
     flexDirection: "row",
     alignItems: "center",

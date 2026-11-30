@@ -24,6 +24,11 @@ export type RouteStep = {
   duration: number;
   street: string;
   maneuver: Maneuver;
+  /**
+   * Spoken announcements for the maneuver at the END of this step (the next turn).
+   * `before` = metres before that maneuver to say it.
+   */
+  voice: { before: number; text: string }[];
 };
 
 export type Route = {
@@ -49,6 +54,7 @@ type ApiStep = {
   distance: number;
   duration: number;
   name: string;
+  voiceInstructions?: { distanceAlongGeometry: number; announcement: string }[];
   maneuver: {
     type: string;
     modifier?: string;
@@ -74,7 +80,9 @@ export async function fetchRoute(from: Coords, to: Coords, profile: Profile): Pr
   const path = `${from.longitude},${from.latitude};${to.longitude},${to.latitude}`;
   const url =
     `https://api.mapbox.com/directions/v5/mapbox/${profile}/${path}` +
-    `?geometries=geojson&overview=full&steps=true&language=nl&access_token=${TOKEN}`;
+    `?geometries=geojson&overview=full&steps=true&language=nl` +
+    // Spoken Dutch instructions, metric; keep going straight at waypoints instead of U-turns.
+    `&voice_instructions=true&voice_units=metric&continue_straight=true&access_token=${TOKEN}`;
 
   let response: Response;
   try {
@@ -83,7 +91,10 @@ export async function fetchRoute(from: Coords, to: Coords, profile: Profile): Pr
     throw new RouteError("offline", "Geen verbinding");
   }
   if (!response.ok) {
-    throw new RouteError(response.status === 422 ? "no-route" : "server", `Status ${response.status}`);
+    throw new RouteError(
+      response.status === 422 ? "no-route" : "server",
+      `Status ${response.status}`,
+    );
   }
   const data = (await response.json()) as ApiResponse;
   const route = data.routes?.[0];
@@ -100,6 +111,10 @@ export async function fetchRoute(from: Coords, to: Coords, profile: Profile): Pr
         distance: s.distance,
         duration: s.duration,
         street: s.name,
+        voice: (s.voiceInstructions ?? []).map((v) => ({
+          before: v.distanceAlongGeometry,
+          text: v.announcement,
+        })),
         maneuver: {
           type: s.maneuver.type,
           modifier: s.maneuver.modifier,

@@ -1,4 +1,5 @@
 import * as Location from "expo-location";
+import * as Speech from "expo-speech";
 import {
   createContext,
   useCallback,
@@ -12,7 +13,7 @@ import {
 import { fetchRoute, RouteError, type Profile, type RouteErrorKind } from "@/lib/directions";
 import { distance, type Coords } from "@/lib/geo";
 import type { Place } from "@/lib/geocoding";
-import { success, warning } from "@/lib/haptics";
+import { success, turnSoon, warning } from "@/lib/haptics";
 import { progressOn, trackRoute, type Progress, type TrackedRoute } from "@/lib/route-progress";
 import { useUserLocation } from "@/providers/location-provider";
 import { useRide } from "@/providers/ride-provider";
@@ -29,7 +30,13 @@ const COMPASS_EVERY_MS = 250;
 /** Smallest difference between two compass angles, 0 to 180. */
 const angleDiff = (a: number, b: number) => Math.abs(((a - b + 540) % 360) - 180);
 /** Closer than this to the station (or address) counts as arrived. */
-const ARRIVED_METRES = 25;
+const ARRIVED_METRES = 30;
+/** GPS fixes less accurate than this (metres) never count as "off the route". */
+const MAX_ACCURACY_FOR_OFF_ROUTE = 30;
+/** Buzz this many metres before a turn. */
+const BUZZ_BEFORE_TURN = 40;
+/** iOS Dutch voice (Flemish when available). */
+const VOICE_LANGUAGE = "nl-BE";
 
 export type NavErrorKind = RouteErrorKind | "no-location";
 
@@ -59,11 +66,16 @@ export type NavState =
       progress: Progress;
       user: Coords;
       heading: number | null;
+      /** Your real speed in m/s, smoothed; null while unknown. */
+      speed: number | null;
       rerouting: boolean;
     }
   | { phase: "arrived"; destination: Destination; profile: Profile };
 
 type NavContext = {
+  /** Spoken directions on or off. */
+  voiceOn: boolean;
+  setVoiceOn: (on: boolean) => void;
   nav: NavState;
   preview: (to: Destination, profile: Profile) => void;
   /** Where you are going with your bike: picks the station to leave it at. */
@@ -107,6 +119,52 @@ export function NavigationProvider({ children }: { children: ReactNode }) {
   const compass = useRef<number | null>(null);
   const speed = useRef(0);
   const lastCompassPush = useRef(0);
+  const smoothSpeed = useRef<number | null>(null);
+  /** Announcements and buzzes already given on this route, so each one happens once. */
+  const said = useRef(new Set<string>());
+  const [voiceOn, setVoiceOnState] = useState(true);
+  const voiceRef = useRef(true);
+  const setVoiceOn = useCallback((on: boolean) => {
+    voiceRef.current = on;
+    setVoiceOnState(on);
+    if (!on) Speech.stop();
+  }, []);
+
+  const say = useCallback((text: string) => {
+    if (!voiceRef.current) return;
+    Speech.stop();
+    Speech.speak(text, { language: VOICE_LANGUAGE });
+  }, []);
+
+  /** Speak the right announcement and buzz before a turn, each once. */
+  const guide = useCallback(
+    (route: TrackedRoute, progress: Progress) => {
+      // The step you are riding now announces the maneuver at its end (the next turn).
+      const riding = route.steps[progress.stepIndex - 1];
+      if (riding) {
+        const due = riding.voice
+          .map((v, i) => ({ ...v, key: `${progress.stepIndex}-${i}` }))
+          .filter((v) => !said.current.has(v.key) && progress.toManeuver <= v.before + 5);
+        if (due.length) {
+          due.forEach((v) => said.current.add(v.key));
+          // Several due at once (after a GPS jump): only the closest one still makes sense.
+          say(due.reduce((a, b) => (b.before < a.before ? b : a)).text);
+        }
+      }
+      const next = route.steps[progress.stepIndex];
+      const buzzKey = `buzz-${progress.stepIndex}`;
+      if (
+        next &&
+        next.maneuver.type !== "arrive" &&
+        progress.toManeuver <= BUZZ_BEFORE_TURN &&
+        !said.current.has(buzzKey)
+      ) {
+        said.current.add(buzzKey);
+        turnSoon();
+      }
+    },
+    [say],
+  );
   const offCount = useRef(0);
   const lastReroute = useRef(0);
   const requestId = useRef(0);
@@ -200,6 +258,13 @@ export function NavigationProvider({ children }: { children: ReactNode }) {
       // Moving fast: the GPS course is where you are going. Slow or standing: the compass is
       // where you are facing, so the map turns with you even before you start moving.
       speed.current = pos.coords.speed ?? 0;
+      // Smoothed real speed, for the arrival time and the camera zoom.
+      if (pos.coords.speed !== null && pos.coords.speed >= 0) {
+        smoothSpeed.current =
+          smoothSpeed.current === null
+            ? pos.coords.speed
+            : smoothSpeed.current * 0.7 + pos.coords.speed * 0.3;
+      }
       const course =
         pos.coords.heading !== null && pos.coords.heading >= 0 ? pos.coords.heading : null;
       const heading =
@@ -208,12 +273,23 @@ export function NavigationProvider({ children }: { children: ReactNode }) {
       if (distance(user, current.destination) < ARRIVED_METRES) {
         stopWatching();
         success();
+        say(`Je bent er. ${current.destination.name}.`);
         setNav({ phase: "arrived", destination: current.destination, profile: current.profile });
         return;
       }
 
-      const progress = progressOn(current.route, user);
-      offCount.current = progress.offset > OFF_ROUTE_METRES ? offCount.current + 1 : 0;
+      const routeProgress = progressOn(current.route, user);
+      // Arrival time from your real speed once you ride, mixed with the route's own estimate.
+      const routeSpeed =
+        current.route.duration > 0 ? current.route.distance / current.route.duration : 4.4;
+      const v = smoothSpeed.current;
+      const progress =
+        v !== null && v >= MOVING_SPEED
+          ? { ...routeProgress, eta: routeProgress.remaining / ((v + routeSpeed) / 2) }
+          : routeProgress;
+      // A vague fix (between high buildings) never counts as leaving the route.
+      const accurate = (pos.coords.accuracy ?? 0) <= MAX_ACCURACY_FOR_OFF_ROUTE;
+      offCount.current = progress.offset > OFF_ROUTE_METRES && accurate ? offCount.current + 1 : 0;
       const shouldReroute =
         offCount.current >= 2 &&
         Date.now() - lastReroute.current > REROUTE_COOLDOWN_MS &&
@@ -223,9 +299,11 @@ export function NavigationProvider({ children }: { children: ReactNode }) {
         ...current,
         user,
         heading,
+        speed: smoothSpeed.current,
         progress,
         rerouting: current.rerouting || shouldReroute,
       });
+      if (!current.rerouting && !shouldReroute) guide(current.route, progress);
 
       if (shouldReroute) {
         lastReroute.current = Date.now();
@@ -236,6 +314,9 @@ export function NavigationProvider({ children }: { children: ReactNode }) {
             if (latest.phase !== "active") return;
             const tracked = trackRoute(route);
             warning();
+            // New route, new announcements.
+            said.current.clear();
+            say("Nieuwe route.");
             setNav({
               ...latest,
               route: tracked,
@@ -249,7 +330,7 @@ export function NavigationProvider({ children }: { children: ReactNode }) {
           });
       }
     },
-    [stopWatching],
+    [stopWatching, guide, say],
   );
 
   const onCompass = useCallback((h: Location.LocationHeadingObject) => {
@@ -272,6 +353,8 @@ export function NavigationProvider({ children }: { children: ReactNode }) {
     success();
     offCount.current = 0;
     lastReroute.current = Date.now();
+    said.current.clear();
+    smoothSpeed.current = null;
     setNav({
       phase: "active",
       destination: current.destination,
@@ -280,6 +363,7 @@ export function NavigationProvider({ children }: { children: ReactNode }) {
       progress: progressOn(current.route, user),
       user,
       heading: null,
+      speed: null,
       rerouting: false,
     });
     stopWatching();
@@ -304,6 +388,7 @@ export function NavigationProvider({ children }: { children: ReactNode }) {
   const stop = useCallback(() => {
     requestId.current++;
     stopWatching();
+    Speech.stop();
     setNav({ phase: "idle" });
   }, [stopWatching]);
 
@@ -316,7 +401,21 @@ export function NavigationProvider({ children }: { children: ReactNode }) {
 
   return (
     <Ctx.Provider
-      value={{ nav, preview, setProfile, retry, start, stop, done, trip, setTrip, stage, setStage }}
+      value={{
+        nav,
+        preview,
+        setProfile,
+        retry,
+        start,
+        stop,
+        done,
+        trip,
+        setTrip,
+        stage,
+        setStage,
+        voiceOn,
+        setVoiceOn,
+      }}
     >
       {children}
     </Ctx.Provider>

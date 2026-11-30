@@ -1,3 +1,4 @@
+import { activateKeepAwakeAsync, deactivateKeepAwake } from "expo-keep-awake";
 import { SymbolView } from "expo-symbols";
 import { useEffect, useMemo, useRef, useState, type ComponentRef } from "react";
 import {
@@ -230,7 +231,18 @@ export default function MapScreen() {
   );
   const route =
     nav.phase === "preview" && nav.route ? nav.route.coordinates : (split?.ahead ?? null);
-  const follow = nav.phase === "active" ? { user: nav.user, heading: nav.heading } : null;
+  const follow =
+    nav.phase === "active" ? { user: nav.user, heading: nav.heading, speed: nav.speed } : null;
+
+  // Navigating: keep the screen on, it sits on the handlebar.
+  const navActive = nav.phase === "active";
+  useEffect(() => {
+    if (!navActive) return;
+    activateKeepAwakeAsync("navigation").catch(() => {});
+    return () => {
+      deactivateKeepAwake("navigation").catch(() => {});
+    };
+  }, [navActive]);
 
   /** The one floating card, depending on what you are doing. */
   function card() {
