@@ -1,4 +1,5 @@
 import { SymbolView, type SFSymbol } from "expo-symbols";
+import type { ReactNode } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View, type ViewStyle } from "react-native";
 
 import { colors, radius, TOUCH, type } from "@/constants/theme";
@@ -10,6 +11,8 @@ type Props = {
   onPress: () => void;
   variant?: Variant;
   icon?: SFSymbol;
+  /** Custom element before the label, e.g. a brand logo. */
+  leading?: ReactNode;
   /** Small text on the right, e.g. "4 min". */
   trailing?: string;
   loading?: boolean;
@@ -29,6 +32,7 @@ export function Button({
   onPress,
   variant = "primary",
   icon,
+  leading,
   trailing,
   loading,
   disabled,
@@ -53,6 +57,7 @@ export function Button({
         <ActivityIndicator color={fg} />
       ) : (
         <View style={styles.row}>
+          {leading}
           {icon ? <SymbolView name={icon} tintColor={fg} size={18} weight="semibold" /> : null}
           <Text style={[styles.label, { color: fg }]} numberOfLines={1}>
             {label}

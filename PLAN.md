@@ -153,7 +153,7 @@ Profielknop → voortgang, opgeslagen, instellingen, uitloggen
   | Wit (achtergrond, sheet, zwevende elementen) | `#FFFFFF` |
   | Neon (enige accent: geselecteerd station, beste keuze, het cijfer dat telt) | `#D4FF1E` |
 
-  Grijs = zwart met transparantie. Geen andere kleuren.
+  Grijs = zwart met transparantie. Geen andere kleuren. Enige uitzondering: het officiële Google-logo ("G" in Google-kleuren) op de knop "Doorgaan met Google", zoals de huisstijlregels van Google vragen.
 
   **Contrastregel:** neon enkel als gevuld vlak met **zwarte** inhoud. Nooit neon tekst, iconen of dunne lijnen op wit (te weinig contrast).
 - **Kaart, lijst en legende gebruiken hetzelfde bolletje (`StatusDot`):** het bolletje vult zich met fietsen. Open ring = leeg (geen fietsen), half zwart = fietsen en plaatsen, volledig zwart = vol (geen plaatsen), vaag = gesloten, neon = geselecteerd. Geen cijfers op de kaart; ver uitgezoomd zijn de bolletjes kleiner.

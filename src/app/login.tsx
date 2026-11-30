@@ -15,6 +15,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Button } from "@/components/button";
+import { GoogleLogo } from "@/components/google-logo";
 import { PhotoBand } from "@/components/photo-band";
 import { colors, radius, TOUCH, type } from "@/constants/theme";
 import { success, warning } from "@/lib/haptics";
@@ -148,6 +149,7 @@ export default function LoginScreen() {
 
             <Button
               label="Doorgaan met Google"
+              leading={<GoogleLogo size={20} />}
               variant="outline"
               onPress={google}
               loading={busy === "google"}
