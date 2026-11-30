@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { Button } from "@/components/button";
+import { ShareRideSheet } from "@/components/share-ride";
 import { IconButton } from "@/components/icon-button";
 import { StationListItem } from "@/components/station-list-item";
 import { colors, floating, radius, space, type } from "@/constants/theme";
@@ -165,6 +166,7 @@ export function RideContent({ onOpenStation }: { onOpenStation: (station: Statio
 export function LastRideCard() {
   const { lastRide, dismissLastRide } = useRide();
   const { getStation } = useStations();
+  const [sharing, setSharing] = useState(false);
   if (!lastRide) return null;
   const from = getStation(lastRide.from)?.name;
   const to = getStation(lastRide.to)?.name;
@@ -179,7 +181,16 @@ export function LastRideCard() {
           </Text>
         ) : null}
       </View>
+      {/* Share with friends: neon, so it stands out on the black card. */}
+      <IconButton
+        icon="square.and.arrow.up"
+        label="Rit delen"
+        onPress={() => setSharing(true)}
+        selected
+        size={40}
+      />
       <IconButton icon="xmark" label="Sluiten" onPress={dismissLastRide} size={40} />
+      <ShareRideSheet ride={lastRide} visible={sharing} onClose={() => setSharing(false)} />
     </View>
   );
 }

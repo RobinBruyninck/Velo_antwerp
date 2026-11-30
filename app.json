@@ -39,7 +39,8 @@
         {
           "locationWhenInUsePermission": "We tonen de Velo-stations die het dichtst bij jou liggen."
         }
-      ]
+      ],
+      "expo-sharing"
     ],
     "experiments": {
       "typedRoutes": true,

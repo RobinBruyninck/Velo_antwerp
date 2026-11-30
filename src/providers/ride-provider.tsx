@@ -7,7 +7,7 @@ import { useUserData, type CheckinKind } from "@/providers/user-data-provider";
 export type Ride = { stationId: string; startedAt: number };
 
 /** The ride that just ended, for a short summary. */
-export type FinishedRide = { from: string; to: string; seconds: number };
+export type FinishedRide = { from: string; to: string; seconds: number; endedAt: number };
 
 type RideContext = {
   ride: Ride | null;
@@ -56,6 +56,7 @@ export function RideProvider({ children }: { children: ReactNode }) {
             from: ride.stationId,
             to: stationId,
             seconds: Math.round((Date.now() - ride.startedAt) / 1000),
+            endedAt: Date.now(),
           });
         }
         save(null);
