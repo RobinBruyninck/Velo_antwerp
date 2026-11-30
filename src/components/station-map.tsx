@@ -31,6 +31,8 @@ type Props = {
   routeDone?: Coords[] | null;
   /** While navigating: direction arrows on the route ahead. */
   arrows?: RouteArrow[];
+  /** While navigating: where the next turn is, marked in neon. */
+  turn?: Coords | null;
   /** While navigating: follow the user, heading up. */
   follow: { user: Coords; heading: number | null; speed?: number | null } | null;
   /** Height of the sheet covering the bottom of the map. */
@@ -163,6 +165,7 @@ export function StationMap({
   route,
   routeDone,
   arrows,
+  turn,
   follow,
   bottomInset,
   topInset,
@@ -234,7 +237,7 @@ export function StationMap({
     if (followLat === undefined || followLng === undefined) {
       // Navigation ended: turn the map back to north up.
       if (wasFollowing.current)
-        mapRef.current?.animateCamera({ heading: 0, pitch: 0 }, { duration: 400 });
+        mapRef.current?.animateCamera({ heading: 0, pitch: 0, altitude: 1200 }, { duration: 400 });
       wasFollowing.current = false;
       return;
     }
@@ -247,8 +250,11 @@ export function StationMap({
         center: followHeading === null ? user : ahead(user, followHeading, [35, 55, 80][pace]),
         heading: followHeading ?? undefined,
         // Tilted and close, like a navigation screen: you see the street ahead of you.
-        pitch: 45,
-        zoom: [17.5, 17, 16.5][pace],
+        // Apple Maps ignores `zoom` and uses `altitude`: the camera height in metres.
+        // Low and tilted, like a bike computer: you see the street and the next turn.
+        pitch: 55,
+        altitude: [160, 220, 300][pace],
+        zoom: [18, 17.5, 17][pace],
       },
       { duration: 500 },
     );
@@ -324,6 +330,19 @@ export function StationMap({
         <ArrowMarker key={i} arrow={a} mapHeading={followHeading ?? 0} />
       ))}
 
+      {turn ? (
+        <Marker
+          coordinate={turn}
+          anchor={{ x: 0.5, y: 0.5 }}
+          zIndex={8}
+          tracksViewChanges={false}
+          tappable={false}
+          accessibilityLabel="Volgende afslag"
+        >
+          <View style={styles.turn} />
+        </Marker>
+      ) : null}
+
       {place ? <PlaceMarker coords={place} /> : null}
 
       {follow ? (
@@ -345,6 +364,15 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(255,255,255,0.01)",
   },
   hitFar: { width: 30, height: 30 },
+  // Next turn: a neon disc with a black ring on the route.
+  turn: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    backgroundColor: colors.neon,
+    borderWidth: 4,
+    borderColor: colors.black,
+  },
   arrowBox: { width: 14, height: 14, alignItems: "center", justifyContent: "center" },
   arrow: {
     width: 0,

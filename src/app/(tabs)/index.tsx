@@ -234,6 +234,11 @@ export default function MapScreen() {
   const follow =
     nav.phase === "active" ? { user: nav.user, heading: nav.heading, speed: nav.speed } : null;
 
+  // The next turn, marked in neon on the route (not the arrival: the station shows that).
+  const nextStep = nav.phase === "active" ? nav.route.steps[nav.progress.stepIndex] : undefined;
+  const nextTurn =
+    nextStep && nextStep.maneuver.type !== "arrive" ? nextStep.maneuver.location : null;
+
   // Navigating: keep the screen on, it sits on the handlebar.
   const navActive = nav.phase === "active";
   useEffect(() => {
@@ -326,6 +331,7 @@ export default function MapScreen() {
         route={route}
         routeDone={split?.done ?? null}
         arrows={split?.arrows}
+        turn={nextTurn}
         follow={follow}
         bottomInset={cardBottom + cardHeight}
         topInset={topInset}
