@@ -22,6 +22,8 @@ type Props = {
   onSelect: (station: Station) => void;
   onPressMap: () => void;
   user: Coords | null;
+  /** Address you are heading to: drawn as a black pin. */
+  place: Coords | null;
   /** Route line to draw (preview or active navigation). */
   route: Coords[] | null;
   /** While navigating: follow the user, heading up. */
@@ -75,6 +77,25 @@ function StationMarker({
   );
 }
 
+function PlaceMarker({ coords }: { coords: Coords }) {
+  return (
+    <Marker
+      coordinate={coords}
+      anchor={{ x: 0.5, y: 1 }}
+      zIndex={15}
+      tracksViewChanges={false}
+      accessibilityLabel="Je bestemming"
+    >
+      <View style={styles.place}>
+        <View style={styles.placeHead}>
+          <View style={styles.placeCore} />
+        </View>
+        <View style={styles.placeTail} />
+      </View>
+    </Marker>
+  );
+}
+
 function UserMarker({ coords, heading }: { coords: Coords; heading: number | null }) {
   return (
     <Marker
@@ -103,6 +124,7 @@ export function StationMap({
   onSelect,
   onPressMap,
   user,
+  place,
   route,
   follow,
   bottomInset,
@@ -239,6 +261,8 @@ export function StationMap({
         />
       ))}
 
+      {place ? <PlaceMarker coords={place} /> : null}
+
       {follow ? (
         <UserMarker coords={follow.user} heading={follow.heading} />
       ) : user ? (
@@ -258,6 +282,17 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(255,255,255,0.01)",
   },
   hitFar: { width: 30, height: 30 },
+  place: { alignItems: "center" },
+  placeHead: {
+    width: 30,
+    height: 30,
+    borderRadius: 8,
+    backgroundColor: colors.black,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  placeCore: { width: 10, height: 10, borderRadius: 2, backgroundColor: colors.white },
+  placeTail: { width: 3, height: 10, backgroundColor: colors.black },
   userHalo: {
     width: 40,
     height: 40,

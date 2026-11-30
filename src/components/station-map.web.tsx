@@ -17,6 +17,7 @@ type Props = {
   onSelect: (station: Station) => void;
   onPressMap: () => void;
   user: Coords | null;
+  place: Coords | null;
   route: Coords[] | null;
   follow: { user: Coords; heading: number | null } | null;
   bottomInset: number;

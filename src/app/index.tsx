@@ -27,13 +27,21 @@ import {
 } from "@/components/nav-panels";
 import { StationDetailBody, StationDetailHeader } from "@/components/station-detail";
 import { StationListItem } from "@/components/station-list-item";
+import { PlaceRow, TripBody, TripHeader } from "@/components/trip-panel";
 import { StationMap, type StationMapHandle } from "@/components/station-map";
 import { StatusBanner } from "@/components/status-banner";
 import { colors, floating, radius, space, TOUCH, type } from "@/constants/theme";
 import type { Station } from "@/lib/citybikes";
 import { formatTime } from "@/lib/geo";
+import { isGeocodingConfigured, searchPlaces, type Place } from "@/lib/geocoding";
 import { bump, tick } from "@/lib/haptics";
-import { matchesQuery, sortByDistance, statusFor, type StationWithDistance } from "@/lib/stations";
+import {
+  matchesQuery,
+  sortByDistance,
+  stationsForDestination,
+  statusFor,
+  type StationWithDistance,
+} from "@/lib/stations";
 import { useUserLocation } from "@/providers/location-provider";
 import { useNav } from "@/providers/navigation-provider";
 import { useSelection } from "@/providers/selection-provider";
@@ -58,7 +66,7 @@ export default function HomeScreen() {
   const { coords, isReal, denied, request } = useUserLocation();
   const { favourites } = useUserData();
   const { selectedId, select } = useSelection();
-  const { nav } = useNav();
+  const { nav, trip, setTrip } = useNav();
 
   const mapRef = useRef<StationMapHandle>(null);
   const sheetRef = useRef<BottomSheet>(null);
@@ -68,6 +76,12 @@ export default function HomeScreen() {
   const [query, setQuery] = useState("");
   const [sheetIndex, setSheetIndex] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
+  // Address results belong to the query they were fetched for, so stale ones never show.
+  const [placeResults, setPlaceResults] = useState<{ query: string; places: Place[] } | null>(null);
+  const coordsRef = useRef(coords);
+  useEffect(() => {
+    coordsRef.current = coords;
+  }, [coords]);
 
   const searchTop = insets.top + space.s;
   const topInset = searchTop + TOUCH + space.s;
@@ -92,6 +106,50 @@ export default function HomeScreen() {
   const best = useMemo(() => sorted.find((s) => statusFor(s) === "ok"), [sorted]);
   const saved = useMemo(() => sorted.filter((s) => favourites.has(s.id)), [sorted, favourites]);
   const nearby = useMemo(() => sorted.filter((s) => s.id !== best?.id), [sorted, best]);
+
+  // Addresses: wait until typing pauses, then ask Mapbox (at most one request per pause).
+  const placeQuery = query.trim();
+  useEffect(() => {
+    if (placeQuery.length < 3 || !isGeocodingConfigured) return;
+    let cancelled = false;
+    const timer = setTimeout(() => {
+      searchPlaces(placeQuery, coordsRef.current)
+        .then((places) => {
+          if (!cancelled) setPlaceResults({ query: placeQuery, places });
+        })
+        .catch(() => {
+          if (!cancelled) setPlaceResults({ query: placeQuery, places: [] });
+        });
+    }, 350);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [placeQuery]);
+  const places = placeResults?.query === placeQuery ? placeResults.places : [];
+
+  // A destination was chosen: show it with the stations to leave your bike at.
+  useEffect(() => {
+    if (!trip) return;
+    const { options } = stationsForDestination(trip, stations);
+    mapRef.current?.fitRoute([trip, ...options]);
+    sheetRef.current?.snapToIndex(1);
+    // Only when the destination changes, not on every data refresh.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [trip?.id]);
+
+  function choosePlace(place: Place) {
+    tick();
+    searchRef.current?.blur();
+    setQuery("");
+    select(null);
+    setTrip(place);
+  }
+
+  function clearTrip() {
+    setTrip(null);
+    sheetRef.current?.snapToIndex(0);
+  }
 
   // Another screen (profile) can open a station: bring it into view.
   useEffect(() => {
@@ -123,7 +181,7 @@ export default function HomeScreen() {
 
   function closeStation() {
     select(null);
-    sheetRef.current?.snapToIndex(0);
+    sheetRef.current?.snapToIndex(trip ? 1 : 0);
   }
 
   function locate() {
@@ -148,9 +206,23 @@ export default function HomeScreen() {
   });
 
   const listHeader = searching ? (
-    <SectionTitle right={`${results.length}`}>
-      {results.length ? "Resultaten" : `Niets gevonden voor '${query.trim()}'`}
-    </SectionTitle>
+    <View>
+      {places.length ? (
+        <>
+          <SectionTitle>Adressen</SectionTitle>
+          {places.map((p) => (
+            <PlaceRow key={p.id} place={p} onPress={() => choosePlace(p)} />
+          ))}
+        </>
+      ) : !isGeocodingConfigured && placeQuery.length >= 3 ? (
+        <Text style={styles.searchNote}>
+          Adressen zoeken werkt zodra de Mapbox-token ingesteld is.
+        </Text>
+      ) : null}
+      <SectionTitle right={`${results.length}`}>
+        {results.length ? "Stations" : `Geen station voor '${placeQuery}'`}
+      </SectionTitle>
+    </View>
   ) : (
     <View>
       <View style={styles.notices}>
@@ -231,6 +303,16 @@ export default function HomeScreen() {
         </>
       );
     }
+    if (trip && !searching) {
+      return (
+        <>
+          <View style={styles.sheetHeader}>
+            <TripHeader trip={trip} onClose={clearTrip} />
+          </View>
+          <TripBody trip={trip} />
+        </>
+      );
+    }
     return (
       <>
         <View style={styles.sheetHeader}>
@@ -284,6 +366,7 @@ export default function HomeScreen() {
           if (selected && !navigating) closeStation();
         }}
         user={isReal ? coords : null}
+        place={trip}
         route={route}
         follow={follow}
         bottomInset={snapPoints[sheetIndex] ?? snapPoints[0]}
@@ -316,13 +399,13 @@ export default function HomeScreen() {
                 if (selected) select(null);
                 sheetRef.current?.snapToIndex(2);
               }}
-              placeholder="Zoek een station of straat"
+              placeholder="Waar wil je naartoe"
               placeholderTextColor={colors.text2}
               style={styles.searchInput}
               autoCorrect={false}
               returnKeyType="search"
               clearButtonMode="while-editing"
-              accessibilityLabel="Zoek een station"
+              accessibilityLabel="Zoek een adres of station"
             />
           </View>
         </View>
@@ -426,5 +509,11 @@ const styles = StyleSheet.create({
   sectionText: { ...type.title3, color: colors.black },
   sectionRight: { ...type.footnote, color: colors.text2 },
   empty: { padding: space.l, gap: space.m },
+  searchNote: {
+    ...type.callout,
+    color: colors.text2,
+    paddingHorizontal: space.l,
+    paddingTop: space.l,
+  },
   emptyText: { ...type.callout, color: colors.text2 },
 });

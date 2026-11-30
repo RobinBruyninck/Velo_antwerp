@@ -64,3 +64,22 @@ export function matchesQuery(station: Station, query: string): boolean {
     String(Number(station.number)) === q
   );
 }
+
+/**
+ * Where to leave your bike for a destination: open stations with free places,
+ * closest to the destination first. The first one with at least 2 free places is
+ * the recommendation (1 place can be gone by the time you get there).
+ */
+export function stationsForDestination(
+  destination: Coords,
+  all: Station[],
+  count = 3,
+): { recommended: StationWithDistance | undefined; options: StationWithDistance[] } {
+  const withPlace = sortByDistance(
+    all.filter((s) => s.isOpen && s.emptySlots > 0),
+    destination,
+  );
+  const recommended = withPlace.find((s) => s.emptySlots >= 2) ?? withPlace[0];
+  const rest = withPlace.filter((s) => s.id !== recommended?.id).slice(0, count - 1);
+  return { recommended, options: recommended ? [recommended, ...rest] : rest };
+}

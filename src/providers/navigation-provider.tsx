@@ -9,9 +9,9 @@ import {
   type ReactNode,
 } from "react";
 
-import type { Station } from "@/lib/citybikes";
 import { fetchRoute, RouteError, type Profile, type RouteErrorKind } from "@/lib/directions";
 import { distance, type Coords } from "@/lib/geo";
+import type { Place } from "@/lib/geocoding";
 import { success, warning } from "@/lib/haptics";
 import { progressOn, trackRoute, type Progress, type TrackedRoute } from "@/lib/route-progress";
 import { useUserLocation } from "@/providers/location-provider";
@@ -19,12 +19,15 @@ import { useUserLocation } from "@/providers/location-provider";
 /** Leave the route by more than this many metres, twice in a row, and we recalculate. */
 const OFF_ROUTE_METRES = 35;
 const REROUTE_COOLDOWN_MS = 10_000;
-/** Closer than this to the station counts as arrived. */
+/** Closer than this to the station (or address) counts as arrived. */
 const ARRIVED_METRES = 25;
 
 export type NavErrorKind = RouteErrorKind | "no-location";
 
-type Destination = { id: string; name: string; latitude: number; longitude: number };
+/** A station, or an address (id starts with "place:"). */
+export type Destination = { id: string; name: string; latitude: number; longitude: number };
+
+export const isPlace = (d: { id: string }) => d.id.startsWith("place:");
 
 export type NavState =
   | { phase: "idle" }
@@ -50,7 +53,10 @@ export type NavState =
 
 type NavContext = {
   nav: NavState;
-  preview: (station: Station, profile: Profile) => void;
+  preview: (to: Destination, profile: Profile) => void;
+  /** Where you are going with your bike: picks the station to leave it at. */
+  trip: Place | null;
+  setTrip: (place: Place | null) => void;
   setProfile: (profile: Profile) => void;
   retry: () => void;
   start: () => void;
@@ -65,6 +71,7 @@ const Ctx = createContext<NavContext | null>(null);
 export function NavigationProvider({ children }: { children: ReactNode }) {
   const { coords, isReal } = useUserLocation();
   const [nav, setNav] = useState<NavState>({ phase: "idle" });
+  const [trip, setTrip] = useState<Place | null>(null);
 
   const navRef = useRef(nav);
   const userRef = useRef<Coords | null>(null);
@@ -92,14 +99,28 @@ export function NavigationProvider({ children }: { children: ReactNode }) {
     const from = userRef.current;
     const id = ++requestId.current;
     if (!from) {
-      setNav({ phase: "preview", destination, profile, route: null, loading: false, error: "no-location" });
+      setNav({
+        phase: "preview",
+        destination,
+        profile,
+        route: null,
+        loading: false,
+        error: "no-location",
+      });
       return;
     }
     setNav({ phase: "preview", destination, profile, route: null, loading: true, error: null });
     fetchRoute(from, destination, profile)
       .then((route) => {
         if (id !== requestId.current) return;
-        setNav({ phase: "preview", destination, profile, route: trackRoute(route), loading: false, error: null });
+        setNav({
+          phase: "preview",
+          destination,
+          profile,
+          route: trackRoute(route),
+          loading: false,
+          error: null,
+        });
       })
       .catch((e: unknown) => {
         if (id !== requestId.current) return;
@@ -116,12 +137,9 @@ export function NavigationProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const preview = useCallback(
-    (station: Station, profile: Profile) => {
+    (to: Destination, profile: Profile) => {
       stopWatching();
-      load(
-        { id: station.id, name: station.name, latitude: station.latitude, longitude: station.longitude },
-        profile,
-      );
+      load({ id: to.id, name: to.name, latitude: to.latitude, longitude: to.longitude }, profile);
     },
     [load, stopWatching],
   );
@@ -129,7 +147,8 @@ export function NavigationProvider({ children }: { children: ReactNode }) {
   const setProfile = useCallback(
     (profile: Profile) => {
       const current = navRef.current;
-      if (current.phase === "preview" && current.profile !== profile) load(current.destination, profile);
+      if (current.phase === "preview" && current.profile !== profile)
+        load(current.destination, profile);
     },
     [load],
   );
@@ -144,7 +163,8 @@ export function NavigationProvider({ children }: { children: ReactNode }) {
       const current = navRef.current;
       if (current.phase !== "active") return;
       const user = { latitude: pos.coords.latitude, longitude: pos.coords.longitude };
-      const heading = pos.coords.heading !== null && pos.coords.heading >= 0 ? pos.coords.heading : null;
+      const heading =
+        pos.coords.heading !== null && pos.coords.heading >= 0 ? pos.coords.heading : null;
 
       if (distance(user, current.destination) < ARRIVED_METRES) {
         stopWatching();
@@ -156,9 +176,17 @@ export function NavigationProvider({ children }: { children: ReactNode }) {
       const progress = progressOn(current.route, user);
       offCount.current = progress.offset > OFF_ROUTE_METRES ? offCount.current + 1 : 0;
       const shouldReroute =
-        offCount.current >= 2 && Date.now() - lastReroute.current > REROUTE_COOLDOWN_MS && !current.rerouting;
+        offCount.current >= 2 &&
+        Date.now() - lastReroute.current > REROUTE_COOLDOWN_MS &&
+        !current.rerouting;
 
-      setNav({ ...current, user, heading, progress, rerouting: current.rerouting || shouldReroute });
+      setNav({
+        ...current,
+        user,
+        heading,
+        progress,
+        rerouting: current.rerouting || shouldReroute,
+      });
 
       if (shouldReroute) {
         lastReroute.current = Date.now();
@@ -219,10 +247,15 @@ export function NavigationProvider({ children }: { children: ReactNode }) {
     setNav({ phase: "idle" });
   }, [stopWatching]);
 
-  const done = useCallback(() => setNav({ phase: "idle" }), []);
+  const done = useCallback(() => {
+    const current = navRef.current;
+    // Arrived at the final address: the trip is over.
+    if (current.phase === "arrived" && isPlace(current.destination)) setTrip(null);
+    setNav({ phase: "idle" });
+  }, []);
 
   return (
-    <Ctx.Provider value={{ nav, preview, setProfile, retry, start, stop, done }}>
+    <Ctx.Provider value={{ nav, preview, setProfile, retry, start, stop, done, trip, setTrip }}>
       {children}
     </Ctx.Provider>
   );

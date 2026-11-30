@@ -90,6 +90,7 @@ Capaciteit per station = `free_bikes + empty_slots`, tussen 11 en 36 plaatsen. D
 | 2 | **Kaart** (start) | `/` | lichte, ontkleurde kaart met alle stations; zwevende zoekbalk + profielknop bovenaan; knop Mijn locatie; **bottom sheet** (zie hieronder) | API (stations), locatie, Supabase favourites |
 | 2a | ↳ Sheet: overzicht | (in `/`) | legende van de bolletjes, beste keuze dichtbij (neon label), opgeslagen stations, lijst "In de buurt" met fietsen en vrije plaatsen per station, pull-to-refresh | API + favourites |
 | 2b | ↳ Sheet: station | (in `/`) | naam, nummer en status, grote cijfers voor fietsen en vrije plaatsen, capaciteitsbalk, alternatief als het leeg of vol is, **Route** (te voet of met de fiets), Fiets genomen / Fiets gezet, bewaren | API (cache), favourites + checkins |
+| 2d | ↳ Sheet: bestemming | (in `/`) | adres zoeken in de zoekbalk, de 3 stations met vrije plaatsen het dichtst bij je bestemming (aanrader in neon: minstens 2 vrije plaatsen), wandelafstand tot je bestemming, **Fiets erheen**; bij aankomst Fiets gezet → **Loop naar je bestemming** | Mapbox Geocoding + API (cache) |
 | 2c | ↳ Sheet: routevoorbeeld | (in `/`) | echte route op de kaart, Te voet / Met de fiets, minuten, afstand, aankomstuur, live aantal op het station, **Start** | Mapbox Directions |
 | 2d | ↳ Navigatie | (in `/`) | instructiebalk bovenaan (pijl, afstand tot de afslag, instructie), kaart volgt je, sheet met resterende tijd en afstand, live aantal op het station, waarschuwing als het intussen leeg of vol is, Stop | Mapbox + gps |
 | 2e | ↳ Aangekomen | (in `/`) | "Je bent er", live aantallen, check-in met één tik | API + checkins |
@@ -175,6 +176,7 @@ Profielknop → voortgang, opgeslagen, instellingen, uitloggen
 - Eén `StationsProvider` (Context): fetch, cache, verversen (max. 1×/min), offline-fallback.
 - Design system in `src/constants/theme.ts` (kleuren, typeschaal, radius, elevation) en herbruikbare componenten: `BottomSheet`, `StationMap` (+ webversie), `StatusDot`, `MapLegend`, `StationListItem`, `StationDetail`, `CapacityBar`, `Button`, `IconButton`, `StatusBanner`, `ListSkeleton`.
 - `@gorhom/bottom-sheet` (op gesture-handler + reanimated) voor de sheet, `@expo/ui` voor de native segmentcontrol, `expo-haptics` voor trillingen, `react-native-maps` Polyline voor de route (allemaal in Expo Go).
+- Mapbox Geocoding API (v6) voor adressen (`src/lib/geocoding.ts`, max. 1 verzoek per typpauze van 350 ms, beperkt tot Antwerpen), stationskeuze bij een bestemming in `stationsForDestination` (`src/lib/stations.ts`).
 - Mapbox Directions API voor routes (`src/lib/directions.ts`), routevoortgang en afwijking in `src/lib/route-progress.ts`, toestandsmachine in `NavigationProvider` (idle → preview → active → arrived).
 - Niet gebruikt: `@rnmapbox/maps` (vraagt een development build, werkt niet in Expo Go).
 - Git: een nieuwe repo met een commit na elke werkende stap (bv. "Add station detail screen"). Privé repo met `wimva` als collaborator.
@@ -205,4 +207,4 @@ Profielknop → voortgang, opgeslagen, instellingen, uitloggen
 1. Herontwerp testen op de iPhone (sheet slepen, markers, haptics) en bijsturen.
 2. Onboarding (3 schermen) bij de eerste keer openen.
 3. Google-login afwerken: test users (wacht op antwoord leerkracht).
-4. Navigatie buiten testen met een Mapbox-token: te voet en met de fiets, afwijken, aankomen.
+4. Navigatie buiten testen met een Mapbox-token: te voet en met de fiets, afwijken, aankomen, en een bestemming (adres → station → wandelen).

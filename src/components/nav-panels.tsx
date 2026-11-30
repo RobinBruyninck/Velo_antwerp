@@ -14,7 +14,7 @@ import {
   formatNavDistance,
   maneuverSymbol,
 } from "@/lib/route-progress";
-import { useNav, type NavErrorKind, type NavState } from "@/providers/navigation-provider";
+import { isPlace, useNav, type NavErrorKind, type NavState } from "@/providers/navigation-provider";
 import { useStations } from "@/providers/stations-provider";
 import { useUserData, type CheckinKind } from "@/providers/user-data-provider";
 
@@ -211,7 +211,7 @@ export function ActiveNavPanel({ nav }: { nav: Extract<NavState, { phase: "activ
 }
 
 export function ArrivedPanel({ nav }: { nav: Extract<NavState, { phase: "arrived" }> }) {
-  const { done } = useNav();
+  const { done, trip, preview } = useNav();
   const { addCheckin, canSave } = useUserData();
   const station = useDestination(nav.destination.id);
   const [busy, setBusy] = useState<CheckinKind | null>(null);
@@ -220,6 +220,13 @@ export function ArrivedPanel({ nav }: { nav: Extract<NavState, { phase: "arrived
   const likely: CheckinKind = nav.profile === "walking" ? "pickup" : "dropoff";
   const other: CheckinKind = likely === "pickup" ? "dropoff" : "pickup";
   const labelFor = (k: CheckinKind) => (k === "pickup" ? "Fiets genomen" : "Fiets gezet");
+  // Bike parked at a station on the way to an address: walk the last part.
+  const walkOn = station && trip && !isPlace(nav.destination) ? trip : null;
+
+  function next() {
+    if (walkOn) preview(walkOn, "walking");
+    else done();
+  }
 
   async function checkin(kind: CheckinKind) {
     setBusy(kind);
@@ -231,7 +238,7 @@ export function ArrivedPanel({ nav }: { nav: Extract<NavState, { phase: "arrived
       return;
     }
     success();
-    done();
+    next();
   }
 
   return (
@@ -248,7 +255,7 @@ export function ArrivedPanel({ nav }: { nav: Extract<NavState, { phase: "arrived
           </View>
         </View>
       ) : null}
-      {canSave ? (
+      {canSave && station ? (
         <>
           <Button
             label={labelFor(likely)}
@@ -264,6 +271,14 @@ export function ArrivedPanel({ nav }: { nav: Extract<NavState, { phase: "arrived
             disabled={busy !== null}
           />
         </>
+      ) : null}
+      {walkOn ? (
+        <Button
+          label={`Loop naar ${walkOn.name}`}
+          icon="figure.walk"
+          variant="secondary"
+          onPress={next}
+        />
       ) : null}
       <Button label="Klaar" variant="secondary" onPress={done} />
       {message ? <Text style={styles.muted}>{message}</Text> : null}

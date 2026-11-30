@@ -1,7 +1,7 @@
 # AGENTS.md
 
 Expo app, Expo Router, Supabase for login and data.
-Public data only from: https://api.citybik.es/v2/networks/velo-antwerpen (stations) and the Mapbox Directions API (walking/cycling routes, public `pk.` token).
+Public data only from: https://api.citybik.es/v2/networks/velo-antwerpen (stations) the Mapbox Directions API (walking/cycling routes) and the Mapbox Geocoding API (address search for a destination), both with the same public `pk.` token.
 Keys only in .env.local, never the secret key.
 Every Supabase table has RLS on.
 Read PLAN.md before every task.

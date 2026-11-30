@@ -109,7 +109,7 @@ export default function CreditsScreen() {
 
         <Section title="Data" note="Live stand van Velo Antwerpen. Ververst hoogstens één keer per minuut.">
           <Row title="citybik.es" detail="api.citybik.es/v2/networks/velo-antwerpen" url="https://api.citybik.es/v2/networks/velo-antwerpen" />
-          <Row title="Mapbox Directions" detail="Routes te voet en met de fiets, © Mapbox © OpenStreetMap" url="https://www.mapbox.com/about/maps/" />
+          <Row title="Mapbox Directions en Geocoding" detail="Routes te voet en met de fiets, adressen zoeken, © Mapbox © OpenStreetMap" url="https://www.mapbox.com/about/maps/" />
         </Section>
 
         <Section title="Foto's" note="Van Wikimedia Commons, door ons zwart-wit gemaakt en bijgesneden.">
