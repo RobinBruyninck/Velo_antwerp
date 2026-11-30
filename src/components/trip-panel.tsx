@@ -9,10 +9,11 @@ import { colors, radius, space, type } from "@/constants/theme";
 import { formatDistance, walkMinutes } from "@/lib/geo";
 import type { Place } from "@/lib/geocoding";
 import { useTripPlan } from "@/hooks/use-trip-plan";
-import type { Profile } from "@/lib/directions";
 import { tick } from "@/lib/haptics";
 import { bikesLabel, slotsLabel, statusFor } from "@/lib/stations";
-import { useNav, type Destination, type TripStage } from "@/providers/navigation-provider";
+import type { Station } from "@/lib/citybikes";
+import { useNav, type TripStage } from "@/providers/navigation-provider";
+import { useRide } from "@/providers/ride-provider";
 
 /** One address in the search results. */
 export function PlaceRow({ place, onPress }: { place: Place; onPress: () => void }) {
@@ -104,46 +105,33 @@ function Step({
 }
 
 /**
- * The whole trip in three steps: walk to a bike near you, cycle to the recommended
- * station near the destination, walk the rest. The button always does the current step.
+ * The whole trip in three steps, following your ride: take a bike near you, cycle to the
+ * recommended station near the destination, then the short walk (shown, not navigated).
  */
-export function TripBody({ trip }: { trip: Place }) {
-  const { preview, stage, setStage } = useNav();
+export function TripBody({
+  trip,
+  onOpenStation,
+  onDone,
+}: {
+  trip: Place;
+  onOpenStation: (station: Station) => void;
+  onDone: () => void;
+}) {
+  const { preview, stage } = useNav();
+  const { ride } = useRide();
   const plan = useTripPlan();
   if (!plan) return null;
-  const { pickup, dock, options, direct } = plan;
+  const { pickup, dock, options } = plan;
 
+  // Riding always means step 2; after parking the provider moves the trip to step 3.
+  const current: TripStage = ride ? "to-dock" : stage === "to-place" ? "to-place" : "to-bike";
   const stateOf = (step: TripStage): StepState =>
-    ORDER.indexOf(step) < ORDER.indexOf(stage) ? "done" : step === stage ? "current" : "next";
+    ORDER.indexOf(step) < ORDER.indexOf(current) ? "done" : step === current ? "current" : "next";
 
-  function go(step: TripStage, to: Destination, profile: Profile) {
+  function cycleTo(station: Station) {
     tick();
-    setStage(step);
-    preview(to, profile);
+    preview(station, "cycling");
   }
-
-  const action =
-    stage === "to-bike"
-      ? pickup
-        ? {
-            label: "Wandel naar de fiets",
-            icon: "figure.walk" as SFSymbol,
-            run: () => go("to-bike", pickup, "walking"),
-          }
-        : null
-      : stage === "to-dock"
-        ? dock
-          ? {
-              label: "Fiets erheen",
-              icon: "bicycle" as SFSymbol,
-              run: () => go("to-dock", dock, "cycling"),
-            }
-          : null
-        : {
-            label: "Wandel naar je bestemming",
-            icon: "figure.walk" as SFSymbol,
-            run: () => go("to-place", trip, "walking"),
-          };
 
   const others = options.filter((s) => s.id !== dock?.id);
 
@@ -152,12 +140,12 @@ export function TripBody({ trip }: { trip: Place }) {
       <View style={styles.steps}>
         <Step
           n={1}
-          icon="figure.walk"
+          icon="bicycle"
           state={stateOf("to-bike")}
-          title={pickup ? `Wandel naar ${pickup.name}` : "Geen station met fietsen gevonden"}
+          title={pickup ? `Neem een fiets in ${pickup.name}` : "Geen station met fietsen gevonden"}
           detail={
             pickup
-              ? `${walkMinutes(pickup.distance)} min · ${bikesLabel(pickup.freeBikes)}`
+              ? `${formatDistance(pickup.distance)} · ${bikesLabel(pickup.freeBikes)}`
               : "Probeer het straks opnieuw."
           }
         />
@@ -181,39 +169,30 @@ export function TripBody({ trip }: { trip: Place }) {
         />
       </View>
 
-      {action ? <Button label={action.label} icon={action.icon} onPress={action.run} /> : null}
-      {stage === "to-bike" ? (
-        <Button
-          label="Ik heb al een fiets"
-          variant="secondary"
-          onPress={() => {
-            tick();
-            setStage("to-dock");
-          }}
-        />
+      {current === "to-bike" && pickup ? (
+        <Button label="Toon station" icon="bicycle" onPress={() => onOpenStation(pickup)} />
       ) : null}
-
-      {direct !== null && direct < 700 && stage !== "to-place" ? (
-        <View style={styles.close}>
+      {current === "to-dock" && dock ? (
+        <Button label="Fiets erheen" icon="bicycle" onPress={() => cycleTo(dock)} />
+      ) : null}
+      {current === "to-place" ? (
+        <>
           <Text style={styles.muted}>
-            Je bestemming is maar {walkMinutes(direct)} min wandelen.
+            Je fiets staat. Nog {dock ? `${walkMinutes(dock.distance)} min` : "een stukje"} wandelen
+            naar {trip.name}.
           </Text>
-          <Button
-            label="Wandel rechtstreeks"
-            variant="secondary"
-            onPress={() => go("to-place", trip, "walking")}
-          />
-        </View>
+          <Button label="Klaar" onPress={onDone} />
+        </>
       ) : null}
 
-      {others.length && stage !== "to-place" ? (
+      {others.length && current === "to-dock" ? (
         <>
           <Text style={styles.sectionLabel}>Andere stations bij je bestemming</Text>
           <View>
             {others.map((s) => (
               <Pressable
                 key={s.id}
-                onPress={() => go("to-dock", s, "cycling")}
+                onPress={() => cycleTo(s)}
                 style={({ pressed }) => [styles.option, pressed && styles.pressed]}
                 accessibilityRole="button"
                 accessibilityLabel={`Fiets naar ${s.name}, ${slotsLabel(s.emptySlots)}, ${formatDistance(s.distance)} van je bestemming`}

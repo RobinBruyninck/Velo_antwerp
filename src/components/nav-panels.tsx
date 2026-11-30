@@ -1,15 +1,12 @@
-import { SegmentedControl } from "@expo/ui/community/segmented-control";
 import { SymbolView } from "expo-symbols";
 import { useState } from "react";
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 
 import { Button } from "@/components/button";
 import { RideTimerLine } from "@/components/ride";
-import { useTripPlan } from "@/hooks/use-trip-plan";
 import { IconButton } from "@/components/icon-button";
 import { colors, floating, radius, space, type } from "@/constants/theme";
-import type { Profile } from "@/lib/directions";
-import { success, tick, warning } from "@/lib/haptics";
+import { success, warning } from "@/lib/haptics";
 import {
   arrivalTime,
   formatMinutes,
@@ -17,15 +14,10 @@ import {
   directionToRoute,
   maneuverSymbol,
 } from "@/lib/route-progress";
-import { isPlace, useNav, type NavErrorKind, type NavState } from "@/providers/navigation-provider";
+import { useNav, type NavErrorKind, type NavState } from "@/providers/navigation-provider";
 import { useRide } from "@/providers/ride-provider";
 import { useStations } from "@/providers/stations-provider";
 import { useUserData, type CheckinKind } from "@/providers/user-data-provider";
-
-const PROFILES: { value: Profile; label: string }[] = [
-  { value: "walking", label: "Te voet" },
-  { value: "cycling", label: "Met de fiets" },
-];
 
 const ERROR_TEXT: Record<NavErrorKind, string> = {
   "not-configured": "Navigatie is nog niet ingesteld. Zet EXPO_PUBLIC_MAPBOX_TOKEN in .env.local.",
@@ -57,9 +49,9 @@ function DestinationCounts({ bikes, slots }: { bikes: number; slots: number }) {
 
 /** Draggable header of the sheet while a route is shown. */
 export function NavHeader({ nav }: { nav: Exclude<NavState, { phase: "idle" }> }) {
-  const { stop, done, trip, stage } = useNav();
-  const how = nav.profile === "walking" ? "te voet" : "met de fiets";
-  const step = trip ? `Stap ${["to-bike", "to-dock", "to-place"].indexOf(stage) + 1} van 3 · ` : "";
+  const { stop, done, trip } = useNav();
+  const how = "met de fiets";
+  const step = trip ? "Stap 2 van 3 · " : "";
   const title =
     nav.phase === "arrived"
       ? "Je bent er"
@@ -78,12 +70,7 @@ export function NavHeader({ nav }: { nav: Exclude<NavState, { phase: "idle" }> }
         {nav.phase === "active" ? (
           // Unmistakable: you are on a route now.
           <View style={styles.onRoute}>
-            <SymbolView
-              name={nav.profile === "walking" ? "figure.walk" : "bicycle"}
-              tintColor={colors.black}
-              size={16}
-              weight="bold"
-            />
+            <SymbolView name="bicycle" tintColor={colors.black} size={16} weight="bold" />
             <Text style={styles.onRouteText}>
               {step}Onderweg {how}
             </Text>
@@ -108,25 +95,10 @@ export function NavHeader({ nav }: { nav: Exclude<NavState, { phase: "idle" }> }
 }
 
 export function RoutePreviewPanel({ nav }: { nav: Extract<NavState, { phase: "preview" }> }) {
-  const { setProfile, start, retry } = useNav();
+  const { start, retry } = useNav();
   const station = useDestination(nav.destination.id);
   return (
     <View style={styles.panel}>
-      <SegmentedControl
-        values={PROFILES.map((p) => p.label)}
-        selectedIndex={PROFILES.findIndex((p) => p.value === nav.profile)}
-        onChange={(e) => {
-          const next = PROFILES[e.nativeEvent.selectedSegmentIndex]?.value;
-          if (next) {
-            tick();
-            setProfile(next);
-          }
-        }}
-        appearance="light"
-        style={styles.segmented}
-        accessibilityLabel="Hoe ga je"
-      />
-
       {nav.loading ? (
         <View style={styles.loading} accessibilityLabel="Route laden">
           <ActivityIndicator color={colors.black} />
@@ -152,11 +124,7 @@ export function RoutePreviewPanel({ nav }: { nav: Extract<NavState, { phase: "pr
               <DestinationCounts bikes={station.freeBikes} slots={station.emptySlots} />
             ) : null}
           </View>
-          <Button
-            label="Start"
-            icon={nav.profile === "walking" ? "figure.walk" : "bicycle"}
-            onPress={start}
-          />
+          <Button label="Start" icon="bicycle" onPress={start} />
         </>
       ) : null}
     </View>
@@ -254,13 +222,14 @@ export function NavBanner({
 
 export function ActiveNavPanel({ nav }: { nav: Extract<NavState, { phase: "active" }> }) {
   const { stop } = useNav();
+  const { ride } = useRide();
   const station = useDestination(nav.destination.id);
-  // Walking there means taking a bike; cycling there means returning one.
+  // Riding: you need a free place there. Not riding: you need a bike there.
   const problem = !station
     ? null
-    : nav.profile === "walking" && station.freeBikes === 0
+    : !ride && station.freeBikes === 0
       ? "Dit station is nu leeg."
-      : nav.profile === "cycling" && station.emptySlots === 0
+      : ride && station.emptySlots === 0
         ? "Dit station is nu vol."
         : null;
   return (
@@ -288,58 +257,29 @@ export function ActiveNavPanel({ nav }: { nav: Extract<NavState, { phase: "activ
 }
 
 export function ArrivedPanel({ nav }: { nav: Extract<NavState, { phase: "arrived" }> }) {
-  const { done, trip, preview, stage, setStage } = useNav();
-  const plan = useTripPlan();
+  const { done } = useNav();
   const { canSave } = useUserData();
-  const { checkin: saveCheckin } = useRide();
+  const { checkin: saveCheckin, ride } = useRide();
   const station = useDestination(nav.destination.id);
-  const [busy, setBusy] = useState<CheckinKind | null>(null);
+  const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
-  // Walked there: you probably take a bike. Cycled there: you probably return one.
-  const likely: CheckinKind = nav.profile === "walking" ? "pickup" : "dropoff";
-  const other: CheckinKind = likely === "pickup" ? "dropoff" : "pickup";
-  const labelFor = (k: CheckinKind) => (k === "pickup" ? "Fiets genomen" : "Fiets gezet");
-  // On a trip, every arrival at a station leads straight into the next leg.
-  const onTrip = Boolean(station && trip && !isPlace(nav.destination));
-  const nextLeg =
-    !onTrip || !trip
-      ? null
-      : stage === "to-bike" && plan?.dock
-        ? {
-            label: `Fiets naar ${plan.dock.name}`,
-            icon: "bicycle" as const,
-            run: () => {
-              setStage("to-dock");
-              if (plan.dock) preview(plan.dock, "cycling");
-            },
-          }
-        : stage === "to-dock"
-          ? {
-              label: `Loop naar ${trip.name}`,
-              icon: "figure.walk" as const,
-              run: () => {
-                setStage("to-place");
-                preview(trip, "walking");
-              },
-            }
-          : null;
+  // One action: riding means you came to put the bike back, otherwise to take one.
+  const kind: CheckinKind = ride ? "dropoff" : "pickup";
+  const blocked = station
+    ? (kind === "pickup" ? station.freeBikes : station.emptySlots) === 0
+    : true;
 
-  function next() {
-    if (nextLeg) nextLeg.run();
-    else done();
-  }
-
-  async function checkin(kind: CheckinKind) {
-    setBusy(kind);
+  async function checkin() {
+    setBusy(true);
     const error = await saveCheckin(nav.destination.id, kind);
-    setBusy(null);
+    setBusy(false);
     if (error) {
       warning();
       setMessage(error);
       return;
     }
     success();
-    next();
+    done();
   }
 
   return (
@@ -357,24 +297,19 @@ export function ArrivedPanel({ nav }: { nav: Extract<NavState, { phase: "arrived
         </View>
       ) : null}
       {canSave && station ? (
-        <>
-          <Button
-            label={labelFor(likely)}
-            onPress={() => checkin(likely)}
-            loading={busy === likely}
-            disabled={busy !== null}
-          />
-          <Button
-            label={labelFor(other)}
-            variant="secondary"
-            onPress={() => checkin(other)}
-            loading={busy === other}
-            disabled={busy !== null}
-          />
-        </>
+        <Button
+          label={kind === "dropoff" ? "Fiets zetten" : "Fiets nemen"}
+          icon="bicycle"
+          onPress={checkin}
+          loading={busy}
+          disabled={busy || blocked}
+        />
       ) : null}
-      {nextLeg ? (
-        <Button label={nextLeg.label} icon={nextLeg.icon} variant="secondary" onPress={next} />
+      {station && blocked ? (
+        <Text style={styles.muted}>
+          {kind === "dropoff" ? "Geen vrije plaats hier." : "Geen fietsen hier."} Kies een ander
+          station.
+        </Text>
       ) : null}
       <Button label="Klaar" variant="secondary" onPress={done} />
       {message ? <Text style={styles.muted}>{message}</Text> : null}
@@ -406,7 +341,6 @@ const styles = StyleSheet.create({
   headerTitle: { ...type.title2, color: colors.black },
 
   panel: { paddingHorizontal: space.l, gap: space.l },
-  segmented: { height: 44 },
   loading: {
     flexDirection: "row",
     alignItems: "center",

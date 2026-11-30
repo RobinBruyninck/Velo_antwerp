@@ -15,7 +15,7 @@ import { useUserLocation } from "@/providers/location-provider";
 import { formatDuration, useRide, type Ride } from "@/providers/ride-provider";
 import { useStations } from "@/providers/stations-provider";
 
-/** Closer than this to a station: offer "Fiets gezet" there in one tap. */
+/** Closer than this to a station: offer "Fiets zetten" there in one tap. */
 const AT_STATION_METRES = 60;
 
 /** Seconds since the ride started, ticking once a second. */
@@ -109,7 +109,7 @@ export function RidePanel({ onOpenStation }: { onOpenStation: (station: Station)
 
       {here ? (
         <Button
-          label={`Fiets gezet in ${here.name}`}
+          label={`Fiets zetten in ${here.name}`}
           onPress={() => park(here)}
           loading={busy}
           disabled={busy}
@@ -136,7 +136,7 @@ export function RidePanel({ onOpenStation }: { onOpenStation: (station: Station)
   );
 }
 
-/** Short summary right after "Fiets gezet". */
+/** Short summary right after "Fiets zetten". */
 export function LastRideCard() {
   const { lastRide, dismissLastRide } = useRide();
   const { getStation } = useStations();

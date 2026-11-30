@@ -8,7 +8,7 @@ import { IconButton } from "@/components/icon-button";
 import { StatusBanner } from "@/components/status-banner";
 import { colors, radius, type } from "@/constants/theme";
 import type { Station } from "@/lib/citybikes";
-import { distance, formatDistance, formatTime, walkMinutes } from "@/lib/geo";
+import { distance, formatDistance, formatTime } from "@/lib/geo";
 import { success, warning } from "@/lib/haptics";
 import { StatusDot } from "@/components/status-dot";
 import { nearestAlternative, STATUS_LABEL, statusFor } from "@/lib/stations";
@@ -77,7 +77,8 @@ export function StationDetailBody({
   const { stations } = useStations();
   const { coords, isReal } = useUserLocation();
   const { canSave } = useUserData();
-  const { checkin: saveCheckin } = useRide();
+  const { checkin: saveCheckin, ride } = useRide();
+  const riding = ride !== null;
   const { select } = useSelection();
   const { preview } = useNav();
   const [busy, setBusy] = useState<CheckinKind | null>(null);
@@ -155,39 +156,41 @@ export function StationDetailBody({
         </Pressable>
       ) : null}
 
+      {/* One action: take a bike, or (while riding) put it back. */}
       <Button
-        label="Route"
-        icon="arrow.triangle.turn.up.right.diamond.fill"
-        trailing={away !== null ? `${walkMinutes(away)} min · ${formatDistance(away)}` : undefined}
-        onPress={() => preview(station, "walking")}
-        variant={status === "ok" ? "primary" : "secondary"}
+        label={riding ? "Fiets zetten" : "Fiets nemen"}
+        icon="bicycle"
+        onPress={() => checkin(riding ? "dropoff" : "pickup")}
+        loading={busy !== null}
+        disabled={
+          busy !== null ||
+          !canSave ||
+          !station.isOpen ||
+          (riding ? station.emptySlots === 0 : station.freeBikes === 0)
+        }
       />
+      <Text style={styles.caption}>
+        {message ??
+          (!canSave
+            ? "Log in om je ritten bij te houden."
+            : !station.isOpen
+              ? "Dit station is gesloten."
+              : riding && station.emptySlots === 0
+                ? "Geen vrije plaats. Kies een ander station."
+                : !riding && station.freeBikes === 0
+                  ? "Geen fietsen. Kies een ander station."
+                  : riding
+                    ? "Je rit stopt en wordt bewaard."
+                    : "Je rit start meteen.")}
+      </Text>
 
-      <View style={styles.section}>
-        <Text style={styles.sectionLabel}>Je rit</Text>
-        <View style={styles.row}>
-          <Button
-            label="Fiets genomen"
-            variant="secondary"
-            onPress={() => checkin("pickup")}
-            loading={busy === "pickup"}
-            disabled={busy !== null || !canSave}
-            style={styles.flex}
-          />
-          <Button
-            label="Fiets gezet"
-            variant="secondary"
-            onPress={() => checkin("dropoff")}
-            loading={busy === "dropoff"}
-            disabled={busy !== null || !canSave}
-            style={styles.flex}
-          />
-        </View>
-        <Text style={styles.caption}>
-          {message ??
-            (canSave ? "Telt mee in je voortgang." : "Log in om je ritten bij te houden.")}
-        </Text>
-      </View>
+      <Button
+        label="Fiets erheen"
+        icon="arrow.triangle.turn.up.right.diamond.fill"
+        trailing={away !== null ? formatDistance(away) : undefined}
+        onPress={() => preview(station, "cycling")}
+        variant="secondary"
+      />
     </BottomSheetScrollView>
   );
 }

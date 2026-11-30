@@ -89,10 +89,10 @@ Capaciteit per station = `free_bikes + empty_slots`, tussen 11 en 36 plaatsen. D
 | 1 | **Login** | `/login` | zwart-witfoto van de kathedraal met pixelrand, e-mail + wachtwoord, Log in / Account maken, Doorgaan met Google | Supabase Auth |
 | 2 | **Kaart** (start) | `/` | lichte, ontkleurde kaart met alle stations; zwevende zoekbalk + profielknop bovenaan; knop Mijn locatie; **bottom sheet** (zie hieronder) | API (stations), locatie, Supabase favourites |
 | 2a | ↳ Sheet: overzicht | (in `/`) | legende van de bolletjes, beste keuze dichtbij (neon label), opgeslagen stations, lijst "In de buurt" met fietsen en vrije plaatsen per station, pull-to-refresh | API + favourites |
-| 2b | ↳ Sheet: station | (in `/`) | naam, nummer en status, grote cijfers voor fietsen en vrije plaatsen, capaciteitsbalk, alternatief als het leeg of vol is, **Route** (te voet of met de fiets), Fiets genomen / Fiets gezet, bewaren | API (cache), favourites + checkins |
-| 2d | ↳ Sheet: bestemming | (in `/`) | adres zoeken in de zoekbalk → reis in 3 stappen: **1. wandel** naar het dichtstbijzijnde station met fietsen (min. 2), **2. fiets** naar het aanbevolen station bij je bestemming (min. 2 vrije plaatsen), **3. wandel** naar je bestemming. Huidige stap in neon, "Ik heb al een fiets" slaat stap 1 over, andere stations bij je bestemming, "Wandel rechtstreeks" als het dichtbij is. Bij aankomst gaat de app vanzelf naar de volgende stap ("Stap 2 van 3 · Onderweg met de fiets") | Mapbox Geocoding + Directions + API (cache) |
-| 2e | ↳ Sheet: rit bezig | (in `/`) | na **Fiets genomen**: neon kaart met lopende timer en vertrekstation, neon balk "Rit bezig · 12:34" over de kaart, stations met vrije plaatsen dichtbij, **Fiets gezet** in één tik als je bij een station staat (binnen 60 m), rit stoppen; na **Fiets gezet**: "Rit klaar · 14 min, van A naar B". De rit blijft bewaard als de app sluit (AsyncStorage) | checkins + API (cache) |
-| 2c | ↳ Sheet: routevoorbeeld | (in `/`) | echte route op de kaart, Te voet / Met de fiets, minuten, afstand, aankomstuur, live aantal op het station, **Start** | Mapbox Directions |
+| 2b | ↳ Sheet: station | (in `/`) | naam, nummer en status, grote cijfers voor fietsen en vrije plaatsen, capaciteitsbalk, alternatief als het leeg of vol is, één knop **Fiets nemen** (of **Fiets zetten** tijdens een rit), **Fiets erheen** (fietsroute), bewaren | API (cache), favourites + checkins |
+| 2d | ↳ Sheet: bestemming | (in `/`) | adres zoeken in de zoekbalk → reis in 3 stappen die je rit volgen: **1. neem een fiets** in het dichtstbijzijnde station met fietsen (Toon station → Fiets nemen), **2. fiets** naar het aanbevolen station bij je bestemming (min. 2 vrije plaatsen, met navigatie), **3. wandel** naar je bestemming (enkel de tijd, geen wandelnavigatie). Huidige stap in neon, andere stations bij je bestemming | Mapbox Geocoding + Directions + API (cache) |
+| 2e | ↳ Sheet: rit bezig | (in `/`) | na **Fiets nemen**: neon kaart met lopende timer en vertrekstation, neon balk "Rit bezig · 12:34" over de kaart, stations met vrije plaatsen dichtbij, **Fiets gezet** in één tik als je bij een station staat (binnen 60 m), rit stoppen; na **Fiets gezet**: "Rit klaar · 14 min, van A naar B". De rit blijft bewaard als de app sluit (AsyncStorage) | checkins + API (cache) |
+| 2c | ↳ Sheet: routevoorbeeld | (in `/`) | echte fietsroute op de kaart, minuten, afstand, aankomstuur, live aantal op het station, **Start**. Geen wandelroutes: het is een fietsapp | Mapbox Directions |
 | 2d | ↳ Navigatie | (in `/`) | instructiebalk bovenaan (pijl, afstand tot de afslag, instructie), kaart volgt je, sheet met resterende tijd en afstand, live aantal op het station, waarschuwing als het intussen leeg of vol is, Stop | Mapbox + gps |
 | 2e | ↳ Aangekomen | (in `/`) | "Je bent er", live aantallen, check-in met één tik | API + checkins |
 | 3 | **Profiel** | `/profile` | ritten, X/323 stations met blokjesbalk, meest gebruikt station, opgeslagen stations, naam, credits, uitloggen | profiles + checkins + favourites |
@@ -100,7 +100,7 @@ Capaciteit per station = `free_bikes + empty_slots`, tussen 11 en 36 plaatsen. D
 
 **Sheet:** `@gorhom/bottom-sheet` met drie standen (klein, half, groot). Slepen en scrollen lopen in elkaar over. Zoeken opent de sheet groot, een route halfhoog, navigeren klein.
 
-**Navigatie in de app (geen Apple Maps meer):** route via de Mapbox Directions API (te voet of met de fiets, echte straten, instructies in het Nederlands). Tijdens het navigeren volgt de app je gps elke 3 m; wijk je twee keer na elkaar meer dan 35 m af, dan wordt de route opnieuw berekend; binnen 25 m van het station ben je aangekomen. De kaart draait mee: met de gps-koers als je fietst (sneller dan 7 km/u), met het kompas als je stilstaat of wandelt. Het afgelegde stuk is grijs, op de route staan witte pijlen, en de camera kijkt 40 m vooruit. Bij de start of naast de route toont de balk bovenaan een neon pijl die naar de route wijst ("Rechtdoor", "Draai naar rechts", "Draai je om"); onderweg de volgende afslag en wat daarna komt.
+**Navigatie in de app (geen Apple Maps meer):** route via de Mapbox Directions API (alleen met de fiets, echte straten, instructies in het Nederlands). Tijdens het navigeren volgt de app je gps elke 3 m; wijk je twee keer na elkaar meer dan 35 m af, dan wordt de route opnieuw berekend; binnen 25 m van het station ben je aangekomen. De kaart draait mee: met de gps-koers als je fietst (sneller dan 7 km/u), met het kompas als je stilstaat of wandelt. Het afgelegde stuk is grijs, op de route staan witte pijlen, en de camera kijkt 40 m vooruit. Bij de start of naast de route toont de balk bovenaan een neon pijl die naar de route wijst ("Rechtdoor", "Draai naar rechts", "Draai je om"); onderweg de volgende afslag en wat daarna komt.
 
 Navigatie: geen tabbalk. Alles start op de kaart; profiel en credits openen als gewone schermen met de back-gesture.
 
@@ -117,9 +117,9 @@ Kaart (sheet klein): beste keuze dichtbij staat meteen in beeld
   └─ tik op marker of station
         ▼
      Sheet: station
-        ├─ Route → te voet of met de fiets → Start → navigatie → Je bent er → check-in
+        ├─ Fiets erheen → Start → navigatie → Je bent er → check-in
         ├─ Bewaren → opgeslagen (Supabase)
-        ├─ Fiets genomen / gezet → check-in (voortgang)
+        ├─ Fiets nemen → rit bezig (timer) → Fiets zetten → rit klaar
         └─ leeg/vol → tik op het alternatief
   ▼
 Profielknop → voortgang, opgeslagen, instellingen, uitloggen
@@ -199,7 +199,7 @@ Profielknop → voortgang, opgeslagen, instellingen, uitloggen
   - Eerste poging (schakelaar Fiets nemen / Fiets terugzetten met uitleg) was te ingewikkeld; cijfers op de kaart waren verwarrend, zeker uitgezoomd.
   - Nu: geen schakelaar meer. Elk station is een bolletje (open = leeg, half = fietsen en plaatsen, zwart = vol), met een legende bovenaan het paneel.
   - Lijst en detail tonen altijd beide cijfers: "7 fietsen · 5 vrije plaatsen".
-  - Bij aankomst: "Fiets genomen" eerst als je te voet ging, "Fiets gezet" eerst als je fietste.
+  - Eén knop per station: "Fiets nemen", tijdens een rit "Fiets zetten". Geen wandelroutes meer, alleen fietsroutes.
 - **Should:**
 - **Could:**
 
@@ -208,4 +208,4 @@ Profielknop → voortgang, opgeslagen, instellingen, uitloggen
 1. Herontwerp testen op de iPhone (sheet slepen, markers, haptics) en bijsturen.
 2. Onboarding (3 schermen) bij de eerste keer openen.
 3. Google-login afwerken: test users (wacht op antwoord leerkracht).
-4. Navigatie buiten testen met een Mapbox-token: te voet en met de fiets, afwijken, aankomen, en een bestemming (adres → station → wandelen).
+4. Navigatie buiten testen met een Mapbox-token: met de fiets, afwijken, aankomen, en een bestemming (fiets nemen → fietsen → fiets zetten).

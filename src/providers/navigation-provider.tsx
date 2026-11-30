@@ -15,6 +15,7 @@ import type { Place } from "@/lib/geocoding";
 import { success, warning } from "@/lib/haptics";
 import { progressOn, trackRoute, type Progress, type TrackedRoute } from "@/lib/route-progress";
 import { useUserLocation } from "@/providers/location-provider";
+import { useRide } from "@/providers/ride-provider";
 
 /** Leave the route by more than this many metres, twice in a row, and we recalculate. */
 const OFF_ROUTE_METRES = 35;
@@ -92,6 +93,12 @@ export function NavigationProvider({ children }: { children: ReactNode }) {
     setTripState(place);
     setStage("to-bike");
   }, []);
+
+  // Bike parked during a trip: only the walk to the destination is left.
+  const { lastRide } = useRide();
+  useEffect(() => {
+    if (lastRide) Promise.resolve().then(() => setStage("to-place"));
+  }, [lastRide]);
 
   const navRef = useRef(nav);
   const userRef = useRef<Coords | null>(null);

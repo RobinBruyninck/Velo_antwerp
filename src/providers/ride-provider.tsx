@@ -3,7 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useState, type React
 
 import { useUserData, type CheckinKind } from "@/providers/user-data-provider";
 
-/** A ride that is going on now: from "Fiets genomen" until "Fiets gezet". */
+/** A ride that is going on now: from "Fiets nemen" until "Fiets zetten". */
 export type Ride = { stationId: string; startedAt: number };
 
 /** The ride that just ended, for a short summary. */

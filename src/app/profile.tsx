@@ -119,7 +119,7 @@ export default function ProfileScreen() {
         ) : (
           <Text style={[styles.caption, styles.pad]}>
             {canSave
-              ? "Nog geen ritten. Open een station en tik op Fiets genomen."
+              ? "Nog geen ritten. Open een station en tik op Fiets nemen."
               : "Log in om je ritten bij te houden."}
           </Text>
         )}

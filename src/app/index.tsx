@@ -327,7 +327,7 @@ export default function HomeScreen() {
           <View style={styles.sheetHeader}>
             <TripHeader trip={trip} onClose={clearTrip} />
           </View>
-          <TripBody trip={trip} />
+          <TripBody trip={trip} onOpenStation={openStation} onDone={clearTrip} />
         </>
       );
     }
