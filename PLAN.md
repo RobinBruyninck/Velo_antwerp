@@ -99,7 +99,7 @@ Capaciteit per station = `free_bikes + empty_slots`, tussen 11 en 36 plaatsen. D
 | 2e | ↳ Aangekomen | (in `/`) | "Je bent er", live aantallen, check-in met één tik | API + checkins |
 | 3 | **Profiel** (tab) | `/profile` | 4 tegels (ritten in neon, fietstijd, afstand, stations), grafiek "Laatste 7 dagen" (neon kaart, zwarte balken), records (langste en gemiddelde rit, dagen op rij, wanneer je meestal fietst, CO₂ tegenover de auto), stations bezocht met blokjesbalk en meest gebruikt, opgeslagen, je naam. Ritten = elke Fiets nemen gekoppeld aan de volgende Fiets zetten (`src/lib/ride-stats.ts`), afstand in vogelvlucht | profiles + checkins + favourites |
 | 3b | **Rit** (tab) | `/ride` | lopende rit met timer en Fiets zetten, of Fiets nemen; stations dichtbij (tik = toon op kaart); samenvatting na de rit | checkins + API (cache) |
-| 3c | **Help** (tab) | `/help` | uitleg bolletjes, een rit, navigeren, naar een adres; link naar velo-antwerpen.be voor abonnement of defecte fiets | — |
+| 3c | **Help** (tab) | `/help` | neon kaart **Bel Velo** (03 206 50 30) bovenaan; categorieën die openklappen: defecte fiets, beschadigd station, fiets nemen of terugzetten, Velo-kaart verloren, de app gebruiken, andere vraag (bellen, mailen, website). Contactgegevens uit antwoorden van Velo zelf; geen procedures verzonnen die niet te controleren zijn | — |
 | 3d | **Meer** (tab) | `/more` | account, credits en bronnen, Velo Antwerpen, over de app, uitloggen | — |
 | 4 | **Credits** (vanuit Meer) | `/credits` | bron van de data, fotografen en licenties, letter | — |
 
