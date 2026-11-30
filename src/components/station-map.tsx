@@ -5,6 +5,7 @@ import MapView, { Marker, Polyline, type Region } from "react-native-maps";
 import { colors } from "@/constants/theme";
 import type { Station } from "@/lib/citybikes";
 import { CITY_CENTRE, type Coords } from "@/lib/geo";
+import type { RouteArrow } from "@/lib/route-progress";
 import { StatusDot } from "@/components/status-dot";
 import { bikesLabel, slotsLabel, STATUS_LABEL, statusFor } from "@/lib/stations";
 
@@ -26,6 +27,10 @@ type Props = {
   place: Coords | null;
   /** Route line to draw (preview or active navigation). */
   route: Coords[] | null;
+  /** While navigating: the part of the route already behind you, drawn in grey. */
+  routeDone?: Coords[] | null;
+  /** While navigating: direction arrows on the route ahead. */
+  arrows?: RouteArrow[];
   /** While navigating: follow the user, heading up. */
   follow: { user: Coords; heading: number | null } | null;
   /** Height of the sheet covering the bottom of the map. */
@@ -96,6 +101,37 @@ function PlaceMarker({ coords }: { coords: Coords }) {
   );
 }
 
+/** White arrow on the black route line, pointing the way to go. */
+function ArrowMarker({ arrow, mapHeading }: { arrow: RouteArrow; mapHeading: number }) {
+  // Rotate against the map's own rotation, so the arrow follows the street on screen.
+  const angle = Math.round((arrow.bearing - mapHeading + 360) % 360);
+  return (
+    <Marker
+      key={`${arrow.latitude}-${angle}`}
+      coordinate={arrow}
+      anchor={{ x: 0.5, y: 0.5 }}
+      zIndex={6}
+      tracksViewChanges={false}
+      tappable={false}
+    >
+      <View style={[styles.arrowBox, { transform: [{ rotate: `${angle}deg` }] }]}>
+        <View style={styles.arrow} />
+      </View>
+    </Marker>
+  );
+}
+
+/** A point some metres away in a compass direction (fine at street scale). */
+function ahead(from: Coords, bearingDeg: number, metres: number): Coords {
+  const b = (bearingDeg * Math.PI) / 180;
+  return {
+    latitude: from.latitude + (metres * Math.cos(b)) / 111_320,
+    longitude:
+      from.longitude +
+      (metres * Math.sin(b)) / (111_320 * Math.cos((from.latitude * Math.PI) / 180)),
+  };
+}
+
 function UserMarker({ coords, heading }: { coords: Coords; heading: number | null }) {
   return (
     <Marker
@@ -103,8 +139,7 @@ function UserMarker({ coords, heading }: { coords: Coords; heading: number | nul
       anchor={{ x: 0.5, y: 0.5 }}
       zIndex={20}
       tracksViewChanges={false}
-      flat
-      rotation={heading ?? 0}
+      // The map turns with your heading, so the arrow always points straight up: no rotation.
       key={heading === null ? "dot" : "arrow"}
     >
       {/* A plain neon dot in a soft neon glow: the one thing you find first on the map. */}
@@ -126,6 +161,8 @@ export function StationMap({
   user,
   place,
   route,
+  routeDone,
+  arrows,
   follow,
   bottomInset,
   topInset,
@@ -198,15 +235,18 @@ export function StationMap({
       return;
     }
     wasFollowing.current = true;
+    const user = { latitude: followLat, longitude: followLng };
     mapRef.current?.animateCamera(
       {
-        center: { latitude: followLat, longitude: followLng },
+        // Look ahead: centre a bit in front of you, so you sit low on the screen
+        // and see more of the street you are heading into.
+        center: followHeading === null ? user : ahead(user, followHeading, 40),
         heading: followHeading ?? undefined,
         // Tilted and close, like a navigation screen: you see the street ahead of you.
         pitch: 45,
         zoom: 17.5,
       },
-      { duration: 600 },
+      { duration: 500 },
     );
   }, [followLat, followLng, followHeading]);
 
@@ -233,6 +273,17 @@ export function StationMap({
         onPressMap();
       }}
     >
+      {routeDone && routeDone.length > 1 ? (
+        <Polyline
+          coordinates={routeDone}
+          strokeColor="rgba(0,0,0,0.25)"
+          strokeWidth={9}
+          lineCap="round"
+          lineJoin="round"
+          zIndex={3}
+        />
+      ) : null}
+
       {route ? (
         <>
           <Polyline
@@ -265,6 +316,10 @@ export function StationMap({
         />
       ))}
 
+      {(arrows ?? []).map((a, i) => (
+        <ArrowMarker key={i} arrow={a} mapHeading={followHeading ?? 0} />
+      ))}
+
       {place ? <PlaceMarker coords={place} /> : null}
 
       {follow ? (
@@ -286,6 +341,17 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(255,255,255,0.01)",
   },
   hitFar: { width: 30, height: 30 },
+  arrowBox: { width: 14, height: 14, alignItems: "center", justifyContent: "center" },
+  arrow: {
+    width: 0,
+    height: 0,
+    borderLeftWidth: 5,
+    borderRightWidth: 5,
+    borderBottomWidth: 8,
+    borderLeftColor: "transparent",
+    borderRightColor: "transparent",
+    borderBottomColor: colors.white,
+  },
   place: { alignItems: "center" },
   placeHead: {
     width: 30,

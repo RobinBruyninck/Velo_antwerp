@@ -19,6 +19,14 @@ import { useUserLocation } from "@/providers/location-provider";
 /** Leave the route by more than this many metres, twice in a row, and we recalculate. */
 const OFF_ROUTE_METRES = 35;
 const REROUTE_COOLDOWN_MS = 10_000;
+/** Faster than this (m/s, about 7 km/h) the GPS course is reliable; slower we use the compass. */
+const MOVING_SPEED = 2;
+/** Compass updates smaller than this (degrees) or sooner than this (ms) are ignored. */
+const COMPASS_STEP = 8;
+const COMPASS_EVERY_MS = 250;
+
+/** Smallest difference between two compass angles, 0 to 180. */
+const angleDiff = (a: number, b: number) => Math.abs(((a - b + 540) % 360) - 180);
 /** Closer than this to the station (or address) counts as arrived. */
 const ARRIVED_METRES = 25;
 
@@ -88,6 +96,10 @@ export function NavigationProvider({ children }: { children: ReactNode }) {
   const navRef = useRef(nav);
   const userRef = useRef<Coords | null>(null);
   const watcher = useRef<Location.LocationSubscription | null>(null);
+  const compassWatcher = useRef<Location.LocationSubscription | null>(null);
+  const compass = useRef<number | null>(null);
+  const speed = useRef(0);
+  const lastCompassPush = useRef(0);
   const offCount = useRef(0);
   const lastReroute = useRef(0);
   const requestId = useRef(0);
@@ -102,6 +114,9 @@ export function NavigationProvider({ children }: { children: ReactNode }) {
   const stopWatching = useCallback(() => {
     watcher.current?.remove();
     watcher.current = null;
+    compassWatcher.current?.remove();
+    compassWatcher.current = null;
+    compass.current = null;
   }, []);
 
   useEffect(() => stopWatching, [stopWatching]);
@@ -175,8 +190,13 @@ export function NavigationProvider({ children }: { children: ReactNode }) {
       const current = navRef.current;
       if (current.phase !== "active") return;
       const user = { latitude: pos.coords.latitude, longitude: pos.coords.longitude };
-      const heading =
+      // Moving fast: the GPS course is where you are going. Slow or standing: the compass is
+      // where you are facing, so the map turns with you even before you start moving.
+      speed.current = pos.coords.speed ?? 0;
+      const course =
         pos.coords.heading !== null && pos.coords.heading >= 0 ? pos.coords.heading : null;
+      const heading =
+        course !== null && speed.current >= MOVING_SPEED ? course : (compass.current ?? course);
 
       if (distance(user, current.destination) < ARRIVED_METRES) {
         stopWatching();
@@ -225,6 +245,19 @@ export function NavigationProvider({ children }: { children: ReactNode }) {
     [stopWatching],
   );
 
+  const onCompass = useCallback((h: Location.LocationHeadingObject) => {
+    const value = h.trueHeading >= 0 ? h.trueHeading : h.magHeading;
+    if (value < 0) return;
+    compass.current = value;
+    const current = navRef.current;
+    if (current.phase !== "active" || speed.current >= MOVING_SPEED) return;
+    const now = Date.now();
+    if (now - lastCompassPush.current < COMPASS_EVERY_MS) return;
+    if (current.heading !== null && angleDiff(value, current.heading) < COMPASS_STEP) return;
+    lastCompassPush.current = now;
+    setNav({ ...current, heading: value });
+  }, []);
+
   const start = useCallback(() => {
     const current = navRef.current;
     const user = userRef.current;
@@ -251,7 +284,15 @@ export function NavigationProvider({ children }: { children: ReactNode }) {
       if (navRef.current.phase === "active") watcher.current = sub;
       else sub.remove();
     });
-  }, [onFix, stopWatching]);
+    Location.watchHeadingAsync(onCompass)
+      .then((sub) => {
+        if (navRef.current.phase === "active") compassWatcher.current = sub;
+        else sub.remove();
+      })
+      .catch(() => {
+        // No compass (simulator): the GPS course still works while moving.
+      });
+  }, [onFix, onCompass, stopWatching]);
 
   const stop = useCallback(() => {
     requestId.current++;

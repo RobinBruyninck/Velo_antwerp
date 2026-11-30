@@ -13,6 +13,7 @@ import {
   arrivalTime,
   formatMinutes,
   formatNavDistance,
+  directionToRoute,
   maneuverSymbol,
 } from "@/lib/route-progress";
 import { isPlace, useNav, type NavErrorKind, type NavState } from "@/providers/navigation-provider";
@@ -160,7 +161,22 @@ export function RoutePreviewPanel({ nav }: { nav: Extract<NavState, { phase: "pr
   );
 }
 
-/** Top banner during navigation: next maneuver, big and glanceable. */
+/** "Rechtdoor", "Draai naar rechts", ...: from the angle between you and the route. */
+function turnText(rel: number): string {
+  if (rel <= 30 || rel >= 330) return "Rechtdoor";
+  if (rel < 150) return "Draai naar rechts";
+  if (rel <= 210) return "Draai je om";
+  return "Draai naar links";
+}
+
+/** Not on the route yet (just started, or off it): show which way to face. */
+const ORIENT_ALONG = 20;
+const ORIENT_OFFSET = 20;
+
+/**
+ * Top banner during navigation. Normally: the next maneuver, big, with what comes after.
+ * At the start or off the route: a neon arrow that turns with your phone and points to the route.
+ */
 export function NavBanner({
   nav,
   top,
@@ -170,24 +186,66 @@ export function NavBanner({
 }) {
   const step = nav.route.steps[nav.progress.stepIndex];
   if (!step) return null;
+  const then = nav.route.steps[nav.progress.stepIndex + 1];
+  const orient =
+    nav.heading !== null &&
+    !nav.rerouting &&
+    (nav.progress.along < ORIENT_ALONG || nav.progress.offset > ORIENT_OFFSET);
+  const rel =
+    orient && nav.heading !== null
+      ? directionToRoute(nav.route, nav.user, nav.progress.along, nav.heading)
+      : 0;
+
   return (
     <View
       style={[styles.banner, floating, { top }]}
       accessibilityRole="summary"
       accessibilityLiveRegion="polite"
     >
-      <SymbolView
-        name={maneuverSymbol(step.maneuver.type, step.maneuver.modifier)}
-        tintColor={colors.white}
-        size={34}
-        weight="bold"
-      />
-      <View style={styles.bannerText}>
-        <Text style={styles.bannerDistance}>{formatNavDistance(nav.progress.toManeuver)}</Text>
-        <Text style={styles.bannerInstruction} numberOfLines={2}>
-          {nav.rerouting ? "Route wordt herberekend" : step.instruction}
-        </Text>
+      <View style={styles.bannerMain}>
+        {orient ? (
+          <View style={styles.compass} accessibilityLabel={turnText(rel)}>
+            <View style={{ transform: [{ rotate: `${Math.round(rel)}deg` }] }}>
+              <SymbolView name="arrow.up" tintColor={colors.black} size={30} weight="black" />
+            </View>
+          </View>
+        ) : (
+          <SymbolView
+            name={maneuverSymbol(step.maneuver.type, step.maneuver.modifier)}
+            tintColor={colors.white}
+            size={34}
+            weight="bold"
+          />
+        )}
+        <View style={styles.bannerText}>
+          <Text style={styles.bannerDistance}>
+            {orient ? turnText(rel) : formatNavDistance(nav.progress.toManeuver)}
+          </Text>
+          <Text style={styles.bannerInstruction} numberOfLines={2}>
+            {nav.rerouting
+              ? "Route wordt herberekend"
+              : orient
+                ? nav.progress.offset > ORIENT_OFFSET
+                  ? "Volg de pijl terug naar de route."
+                  : "Volg de pijl tot je op de route zit."
+                : step.instruction}
+          </Text>
+        </View>
       </View>
+      {!orient && !nav.rerouting && then && then.maneuver.type !== "arrive" ? (
+        <View style={styles.then}>
+          <Text style={styles.thenLabel}>Daarna</Text>
+          <SymbolView
+            name={maneuverSymbol(then.maneuver.type, then.maneuver.modifier)}
+            tintColor={colors.white}
+            size={18}
+            weight="semibold"
+          />
+          <Text style={styles.thenText} numberOfLines={1}>
+            {then.instruction}
+          </Text>
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -379,13 +437,30 @@ const styles = StyleSheet.create({
     position: "absolute",
     left: space.m,
     right: space.m,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: space.l,
+    gap: space.m,
     padding: space.l,
     borderRadius: radius.m,
     backgroundColor: colors.black,
   },
+  bannerMain: { flexDirection: "row", alignItems: "center", gap: space.l },
+  compass: {
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    backgroundColor: colors.neon,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  then: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space.s,
+    paddingTop: space.m,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: "rgba(255,255,255,0.25)",
+  },
+  thenLabel: { ...type.callout, color: colors.white, opacity: 0.7 },
+  thenText: { ...type.callout, color: colors.white, flex: 1 },
   bannerText: { flex: 1 },
   bannerDistance: {
     ...type.title1,

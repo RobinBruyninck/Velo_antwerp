@@ -33,6 +33,7 @@ import { StatusBanner } from "@/components/status-banner";
 import { colors, floating, radius, space, TOUCH, type } from "@/constants/theme";
 import type { Station } from "@/lib/citybikes";
 import { formatTime } from "@/lib/geo";
+import { arrowsAhead, splitAt } from "@/lib/route-progress";
 import { isGeocodingConfigured, searchPlaces, type Place } from "@/lib/geocoding";
 import { bump, tick } from "@/lib/haptics";
 import {
@@ -354,12 +355,19 @@ export default function HomeScreen() {
     );
   }
 
+  // Active navigation: split the route where you are (grey behind, black ahead) with arrows.
+  // Rounded to 5 m so the lines are not rebuilt on every tiny GPS change.
+  const activeRoute = nav.phase === "active" ? nav.route : null;
+  const activeAlong = nav.phase === "active" ? Math.round(nav.progress.along / 5) * 5 : 0;
+  const split = useMemo(
+    () =>
+      activeRoute
+        ? { ...splitAt(activeRoute, activeAlong), arrows: arrowsAhead(activeRoute, activeAlong) }
+        : null,
+    [activeRoute, activeAlong],
+  );
   const route =
-    nav.phase === "preview" && nav.route
-      ? nav.route.coordinates
-      : nav.phase === "active"
-        ? nav.route.coordinates
-        : null;
+    nav.phase === "preview" && nav.route ? nav.route.coordinates : (split?.ahead ?? null);
   const follow = nav.phase === "active" ? { user: nav.user, heading: nav.heading } : null;
 
   return (
@@ -376,6 +384,8 @@ export default function HomeScreen() {
         user={isReal ? coords : null}
         place={trip}
         route={route}
+        routeDone={split?.done ?? null}
+        arrows={split?.arrows}
         follow={follow}
         bottomInset={snapPoints[sheetIndex] ?? snapPoints[0]}
         topInset={topInset}

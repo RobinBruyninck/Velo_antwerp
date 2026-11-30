@@ -19,6 +19,8 @@ type Props = {
   user: Coords | null;
   place: Coords | null;
   route: Coords[] | null;
+  routeDone?: Coords[] | null;
+  arrows?: unknown[];
   follow: { user: Coords; heading: number | null } | null;
   bottomInset: number;
   topInset: number;

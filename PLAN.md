@@ -99,7 +99,7 @@ Capaciteit per station = `free_bikes + empty_slots`, tussen 11 en 36 plaatsen. D
 
 **Sheet:** `@gorhom/bottom-sheet` met drie standen (klein, half, groot). Slepen en scrollen lopen in elkaar over. Zoeken opent de sheet groot, een route halfhoog, navigeren klein.
 
-**Navigatie in de app (geen Apple Maps meer):** route via de Mapbox Directions API (te voet of met de fiets, echte straten, instructies in het Nederlands). Tijdens het navigeren volgt de app je gps elke 3 m; wijk je twee keer na elkaar meer dan 35 m af, dan wordt de route opnieuw berekend; binnen 25 m van het station ben je aangekomen.
+**Navigatie in de app (geen Apple Maps meer):** route via de Mapbox Directions API (te voet of met de fiets, echte straten, instructies in het Nederlands). Tijdens het navigeren volgt de app je gps elke 3 m; wijk je twee keer na elkaar meer dan 35 m af, dan wordt de route opnieuw berekend; binnen 25 m van het station ben je aangekomen. De kaart draait mee: met de gps-koers als je fietst (sneller dan 7 km/u), met het kompas als je stilstaat of wandelt. Het afgelegde stuk is grijs, op de route staan witte pijlen, en de camera kijkt 40 m vooruit. Bij de start of naast de route toont de balk bovenaan een neon pijl die naar de route wijst ("Rechtdoor", "Draai naar rechts", "Draai je om"); onderweg de volgende afslag en wat daarna komt.
 
 Navigatie: geen tabbalk. Alles start op de kaart; profiel en credits openen als gewone schermen met de back-gesture.
 

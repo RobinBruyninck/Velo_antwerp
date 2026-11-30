@@ -54,6 +54,8 @@ export function trackRoute(route: Route): TrackedRoute {
 }
 
 export type Progress = {
+  /** Metres already done along the route. */
+  along: number;
   /** Metres left to the destination along the route. */
   remaining: number;
   /** Seconds left, at the route's own average speed. */
@@ -79,6 +81,7 @@ export function progressOn(route: TrackedRoute, user: Coords): Progress {
   const remaining = Math.max(0, route.length - along);
   const speed = route.duration > 0 ? route.distance / route.duration : 1.3;
   return {
+    along,
     remaining,
     eta: remaining / speed,
     stepIndex,
@@ -128,4 +131,73 @@ export function formatMinutes(seconds: number): string {
 export function arrivalTime(seconds: number): string {
   const d = new Date(Date.now() + seconds * 1000);
   return d.toLocaleTimeString("nl-BE", { hour: "2-digit", minute: "2-digit" });
+}
+
+const rad = (d: number) => (d * Math.PI) / 180;
+
+/** Compass bearing from a to b, 0 = north, clockwise, in degrees. */
+export function bearing(a: Coords, b: Coords): number {
+  const y = Math.sin(rad(b.longitude - a.longitude)) * Math.cos(rad(b.latitude));
+  const x =
+    Math.cos(rad(a.latitude)) * Math.sin(rad(b.latitude)) -
+    Math.sin(rad(a.latitude)) *
+      Math.cos(rad(b.latitude)) *
+      Math.cos(rad(b.longitude - a.longitude));
+  return ((Math.atan2(y, x) * 180) / Math.PI + 360) % 360;
+}
+
+/** Point a number of metres from the start, along the route. */
+export function pointAt(route: TrackedRoute, at: number): Coords {
+  const { coordinates: pts, along } = route;
+  if (at <= 0) return pts[0];
+  for (let i = 0; i < pts.length - 1; i++) {
+    if (along[i + 1] >= at) {
+      const seg = along[i + 1] - along[i];
+      const t = seg ? (at - along[i]) / seg : 0;
+      return {
+        latitude: pts[i].latitude + t * (pts[i + 1].latitude - pts[i].latitude),
+        longitude: pts[i].longitude + t * (pts[i + 1].longitude - pts[i].longitude),
+      };
+    }
+  }
+  return pts[pts.length - 1];
+}
+
+/** The route split where you are: the part behind you and the part still ahead. */
+export function splitAt(route: TrackedRoute, at: number): { done: Coords[]; ahead: Coords[] } {
+  const here = pointAt(route, at);
+  const i = route.along.findIndex((a) => a > at);
+  if (i === -1) return { done: route.coordinates, ahead: [here] };
+  return {
+    done: [...route.coordinates.slice(0, i), here],
+    ahead: [here, ...route.coordinates.slice(i)],
+  };
+}
+
+export type RouteArrow = { latitude: number; longitude: number; bearing: number };
+
+/** Small arrows on the route ahead of you, pointing the way you have to go. */
+export function arrowsAhead(route: TrackedRoute, at: number, every = 45, count = 10): RouteArrow[] {
+  const arrows: RouteArrow[] = [];
+  for (let k = 1; k <= count; k++) {
+    const d = at + k * every;
+    if (d >= route.length - 10) break;
+    const p = pointAt(route, d);
+    arrows.push({ ...p, bearing: bearing(pointAt(route, d - 4), pointAt(route, d + 4)) });
+  }
+  return arrows;
+}
+
+/**
+ * Which way to turn to follow the route, relative to where you are facing:
+ * 0 = straight ahead, 90 = to your right, 180 = behind you.
+ */
+export function directionToRoute(
+  route: TrackedRoute,
+  user: Coords,
+  at: number,
+  heading: number,
+): number {
+  const target = pointAt(route, at + 25);
+  return (bearing(user, target) - heading + 360) % 360;
 }
