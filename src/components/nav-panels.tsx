@@ -94,8 +94,64 @@ export function NavHeader({ nav }: { nav: Exclude<NavState, { phase: "idle" }> }
   );
 }
 
+/**
+ * Take a bike at the destination (or, riding, put it back) right away, also before the GPS
+ * says you arrived: you may already stand there. Ends the route afterwards.
+ */
+function CheckinButton({
+  stationId,
+  variant = "primary",
+  onDone,
+}: {
+  stationId: string;
+  variant?: "primary" | "secondary";
+  onDone: () => void;
+}) {
+  const { canSave } = useUserData();
+  const { checkin, ride } = useRide();
+  const station = useDestination(stationId);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+  if (!station || !canSave) return null;
+
+  const kind: CheckinKind = ride ? "dropoff" : "pickup";
+  const blocked =
+    !station.isOpen || (kind === "pickup" ? station.freeBikes : station.emptySlots) === 0;
+
+  async function go() {
+    setBusy(true);
+    const error = await checkin(stationId, kind);
+    setBusy(false);
+    if (error) {
+      warning();
+      setMessage(error);
+      return;
+    }
+    success();
+    onDone();
+  }
+
+  return (
+    <View style={styles.checkin}>
+      <Button
+        label={kind === "dropoff" ? "Fiets zetten" : "Fiets nemen"}
+        icon="bicycle"
+        variant={variant}
+        onPress={go}
+        loading={busy}
+        disabled={busy || blocked}
+      />
+      {message || blocked ? (
+        <Text style={styles.muted}>
+          {message ?? (kind === "dropoff" ? "Geen vrije plaats hier." : "Geen fietsen hier.")}
+        </Text>
+      ) : null}
+    </View>
+  );
+}
+
 export function RoutePreviewPanel({ nav }: { nav: Extract<NavState, { phase: "preview" }> }) {
-  const { start, retry } = useNav();
+  const { start, retry, stop } = useNav();
   const station = useDestination(nav.destination.id);
   return (
     <View style={styles.panel}>
@@ -127,6 +183,8 @@ export function RoutePreviewPanel({ nav }: { nav: Extract<NavState, { phase: "pr
           <Button label="Start" icon="bicycle" onPress={start} />
         </>
       ) : null}
+      {/* Already at the station? No need to navigate first. */}
+      <CheckinButton stationId={nav.destination.id} variant="secondary" onDone={stop} />
     </View>
   );
 }
@@ -258,7 +316,9 @@ export function ActiveNavPanel({ nav }: { nav: Extract<NavState, { phase: "activ
       ) : null}
       <RideTimerLine />
       <View style={styles.navActions}>
-        <Button label="Stop navigatie" variant="secondary" onPress={stop} style={styles.flex} />
+        <View style={styles.flex}>
+          <CheckinButton stationId={nav.destination.id} onDone={stop} />
+        </View>
         {/* Spoken directions: neon when on. */}
         <IconButton
           icon={voiceOn ? "speaker.wave.2.fill" : "speaker.slash.fill"}
@@ -274,29 +334,10 @@ export function ActiveNavPanel({ nav }: { nav: Extract<NavState, { phase: "activ
 
 export function ArrivedPanel({ nav }: { nav: Extract<NavState, { phase: "arrived" }> }) {
   const { done } = useNav();
-  const { canSave } = useUserData();
-  const { checkin: saveCheckin, ride } = useRide();
+  const { ride } = useRide();
   const station = useDestination(nav.destination.id);
-  const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
-  // One action: riding means you came to put the bike back, otherwise to take one.
+  // Riding means you came to put the bike back, otherwise to take one.
   const kind: CheckinKind = ride ? "dropoff" : "pickup";
-  const blocked = station
-    ? (kind === "pickup" ? station.freeBikes : station.emptySlots) === 0
-    : true;
-
-  async function checkin() {
-    setBusy(true);
-    const error = await saveCheckin(nav.destination.id, kind);
-    setBusy(false);
-    if (error) {
-      warning();
-      setMessage(error);
-      return;
-    }
-    success();
-    done();
-  }
 
   return (
     <View style={styles.panel}>
@@ -312,23 +353,8 @@ export function ArrivedPanel({ nav }: { nav: Extract<NavState, { phase: "arrived
           </View>
         </View>
       ) : null}
-      {canSave && station ? (
-        <Button
-          label={kind === "dropoff" ? "Fiets zetten" : "Fiets nemen"}
-          icon="bicycle"
-          onPress={checkin}
-          loading={busy}
-          disabled={busy || blocked}
-        />
-      ) : null}
-      {station && blocked ? (
-        <Text style={styles.muted}>
-          {kind === "dropoff" ? "Geen vrije plaats hier." : "Geen fietsen hier."} Kies een ander
-          station.
-        </Text>
-      ) : null}
+      <CheckinButton stationId={nav.destination.id} onDone={done} />
       <Button label="Klaar" variant="secondary" onPress={done} />
-      {message ? <Text style={styles.muted}>{message}</Text> : null}
     </View>
   );
 }
@@ -425,6 +451,7 @@ const styles = StyleSheet.create({
   },
   bannerInstruction: { ...type.headline, color: colors.white },
 
+  checkin: { gap: space.s },
   arrivedStats: { flexDirection: "row", gap: space.s },
   stat: {
     flex: 1,
