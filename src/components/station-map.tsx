@@ -1,12 +1,12 @@
-import { useEffect, useImperativeHandle, useMemo, useRef, useState, type Ref } from "react";
-import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { useEffect, useImperativeHandle, useRef, useState, type Ref } from "react";
+import { StyleSheet, useWindowDimensions, View } from "react-native";
 import MapView, { Marker, Polyline, type Region } from "react-native-maps";
 
 import { colors } from "@/constants/theme";
 import type { Station } from "@/lib/citybikes";
 import { CITY_CENTRE, type Coords } from "@/lib/geo";
-import { countFor, levelFor, unitFor, type Level } from "@/lib/stations";
-import type { Mode } from "@/providers/mode-provider";
+import { StatusDot } from "@/components/status-dot";
+import { bikesLabel, slotsLabel, STATUS_LABEL, statusFor } from "@/lib/stations";
 
 export type StationMapHandle = {
   /** Centre on a point, keeping it in the part of the map above the sheet. */
@@ -18,7 +18,6 @@ export type StationMapHandle = {
 type Props = {
   ref?: Ref<StationMapHandle>;
   stations: Station[];
-  mode: Mode;
   selectedId: string | null;
   onSelect: (station: Station) => void;
   onPressMap: () => void;
@@ -34,86 +33,41 @@ type Props = {
 
 const CITY_DELTA = 0.07;
 const STREET_DELTA = 0.012;
-/** Zoomed out further than this: stations are grouped into clusters. */
-const CLUSTER_FROM = 0.03;
-
-type Cluster = { key: string; latitude: number; longitude: number; stations: Station[] };
-
-/** Grid clustering in the current viewport: cheap and stable for 323 stations. */
-function clusterStations(stations: Station[], region: Region): Cluster[] {
-  const cellLat = region.latitudeDelta / 8;
-  const cellLng = region.longitudeDelta / 5;
-  const cells = new Map<string, Station[]>();
-  for (const s of stations) {
-    const key = `${Math.floor(s.latitude / cellLat)}:${Math.floor(s.longitude / cellLng)}`;
-    const list = cells.get(key);
-    if (list) list.push(s);
-    else cells.set(key, [s]);
-  }
-  return [...cells.entries()].map(([key, list]) => ({
-    key,
-    stations: list,
-    latitude: list.reduce((a, s) => a + s.latitude, 0) / list.length,
-    longitude: list.reduce((a, s) => a + s.longitude, 0) / list.length,
-  }));
-}
+/** Zoomed out further than this: smaller dots, so the city stays readable. */
+const FAR_FROM = 0.035;
+const INITIAL_REGION: Region = {
+  ...CITY_CENTRE,
+  latitudeDelta: CITY_DELTA,
+  longitudeDelta: CITY_DELTA,
+};
 
 function StationMarker({
   station,
-  mode,
   selected,
+  far,
   onPress,
 }: {
   station: Station;
-  mode: Mode;
   selected: boolean;
+  far: boolean;
   onPress: () => void;
 }) {
-  const count = countFor(station, mode);
-  const level: Level = levelFor(station, mode);
+  const status = statusFor(station);
+  const size = selected ? 24 : far ? 11 : 16;
   return (
     <Marker
       // Re-mount when the look changes, so tracksViewChanges can stay off (fast with 323 markers).
-      key={`${station.id}-${mode}-${count}-${selected}`}
+      key={`${station.id}-${status}-${selected}-${far}`}
       coordinate={station}
       onPress={onPress}
       tracksViewChanges={false}
-      anchor={{ x: 0.5, y: 1 }}
-      zIndex={selected ? 10 : level === "plenty" ? 3 : level === "few" ? 2 : 1}
-      accessibilityLabel={`${station.name}, ${count} ${unitFor(count, mode)}`}
-    >
-      <View style={styles.pin}>
-        <View style={[styles.pinBox, styles[level], selected && styles.selected]}>
-          <Text
-            style={[
-              styles.pinText,
-              level === "plenty" && !selected && styles.onBlack,
-              level === "none" && !selected && styles.faded,
-            ]}
-          >
-            {station.isOpen ? count : "×"}
-          </Text>
-        </View>
-        <View style={[styles.tail, level === "none" && !selected && styles.tailFaded]} />
-      </View>
-    </Marker>
-  );
-}
-
-function ClusterMarker({ cluster, mode, onPress }: { cluster: Cluster; mode: Mode; onPress: () => void }) {
-  const total = cluster.stations.reduce((a, s) => a + (s.isOpen ? countFor(s, mode) : 0), 0);
-  const size = Math.min(56, 30 + cluster.stations.length * 2);
-  return (
-    <Marker
-      key={`${cluster.key}-${mode}-${total}`}
-      coordinate={cluster}
-      onPress={onPress}
-      tracksViewChanges={false}
       anchor={{ x: 0.5, y: 0.5 }}
-      accessibilityLabel={`${cluster.stations.length} stations, samen ${total} ${unitFor(total, mode)}`}
+      zIndex={selected ? 10 : status === "closed" ? 1 : 2}
+      accessibilityLabel={`${station.name}, ${STATUS_LABEL[status]}, ${bikesLabel(station.freeBikes)}, ${slotsLabel(station.emptySlots)}`}
     >
-      <View style={[styles.cluster, { width: size, height: size, borderRadius: size / 2 }]}>
-        <Text style={styles.clusterText}>{total}</Text>
+      {/* Transparent padding makes the small dot easier to tap. */}
+      <View style={[styles.hit, far && !selected && styles.hitFar]}>
+        <StatusDot status={status} size={size} selected={selected} />
       </View>
     </Marker>
   );
@@ -140,7 +94,6 @@ function UserMarker({ coords, heading }: { coords: Coords; heading: number | nul
 export function StationMap({
   ref,
   stations,
-  mode,
   selectedId,
   onSelect,
   onPressMap,
@@ -152,11 +105,7 @@ export function StationMap({
 }: Props) {
   const mapRef = useRef<MapView>(null);
   const { height } = useWindowDimensions();
-  const [region, setRegion] = useState<Region>({
-    ...CITY_CENTRE,
-    latitudeDelta: CITY_DELTA,
-    longitudeDelta: CITY_DELTA,
-  });
+  const [far, setFar] = useState(true);
   const centredOnUser = useRef(false);
 
   function shiftFor(delta: number) {
@@ -180,7 +129,12 @@ export function StationMap({
 
   function fitRoute(coordinates: Coords[]) {
     mapRef.current?.fitToCoordinates(coordinates, {
-      edgePadding: { top: topInset + 24, bottom: bottomInset + 24, left: 48, right: 48 },
+      edgePadding: {
+        top: topInset + 24,
+        bottom: bottomInset + 24,
+        left: 48,
+        right: 48,
+      },
       animated: true,
     });
   }
@@ -220,22 +174,11 @@ export function StationMap({
     );
   }, [followLat, followLng, followHeading]);
 
-  const clustered = region.latitudeDelta > CLUSTER_FROM && !follow;
-  // The selected or destination station always stays visible on its own.
-  const selectedStation = useMemo(
-    () => (selectedId ? stations.find((s) => s.id === selectedId) : undefined),
-    [stations, selectedId],
-  );
-  const clusters = useMemo(
-    () => (clustered ? clusterStations(stations.filter((s) => s.id !== selectedId), region) : []),
-    [clustered, stations, region, selectedId],
-  );
-
   return (
     <MapView
       ref={mapRef}
       style={StyleSheet.absoluteFill}
-      initialRegion={region}
+      initialRegion={INITIAL_REGION}
       userInterfaceStyle="light"
       mapType="mutedStandard"
       showsPointsOfInterests={false}
@@ -245,7 +188,7 @@ export function StationMap({
       showsScale={false}
       toolbarEnabled={false}
       pitchEnabled={false}
-      onRegionChangeComplete={setRegion}
+      onRegionChangeComplete={(r: Region) => setFar(r.latitudeDelta > FAR_FROM)}
       onPress={(e) => {
         // iOS also fires the map press when a marker is tapped.
         if (e.nativeEvent.action !== "marker-press") onPressMap();
@@ -272,54 +215,15 @@ export function StationMap({
         </>
       ) : null}
 
-      {clustered
-        ? clusters.map((c) =>
-            c.stations.length === 1 ? (
-              <StationMarker
-                key={c.stations[0].id}
-                station={c.stations[0]}
-                mode={mode}
-                selected={c.stations[0].id === selectedId}
-                onPress={() => onSelect(c.stations[0])}
-              />
-            ) : (
-              <ClusterMarker
-                key={c.key}
-                cluster={c}
-                mode={mode}
-                onPress={() =>
-                  mapRef.current?.animateToRegion(
-                    {
-                      latitude: c.latitude,
-                      longitude: c.longitude,
-                      latitudeDelta: region.latitudeDelta / 3,
-                      longitudeDelta: region.longitudeDelta / 3,
-                    },
-                    350,
-                  )
-                }
-              />
-            ),
-          )
-        : stations.map((s) => (
-            <StationMarker
-              key={s.id}
-              station={s}
-              mode={mode}
-              selected={s.id === selectedId}
-              onPress={() => onSelect(s)}
-            />
-          ))}
-
-      {clustered && selectedStation ? (
+      {stations.map((s) => (
         <StationMarker
-          key={selectedStation.id}
-          station={selectedStation}
-          mode={mode}
-          selected
-          onPress={() => onSelect(selectedStation)}
+          key={s.id}
+          station={s}
+          selected={s.id === selectedId}
+          far={far && !follow}
+          onPress={() => onSelect(s)}
         />
-      ) : null}
+      ))}
 
       {follow ? (
         <UserMarker coords={follow.user} heading={follow.heading} />
@@ -331,37 +235,13 @@ export function StationMap({
 }
 
 const styles = StyleSheet.create({
-  plenty: { backgroundColor: colors.black },
-  few: { backgroundColor: colors.white, borderWidth: 2, borderColor: colors.black },
-  none: { backgroundColor: colors.white, borderWidth: 1.5, borderColor: "rgba(0,0,0,0.28)" },
-  selected: {
-    backgroundColor: colors.neon,
-    borderWidth: 2,
-    borderColor: colors.black,
-    transform: [{ scale: 1.2 }],
-  },
-  pin: { alignItems: "center" },
-  pinBox: {
-    minWidth: 32,
-    height: 32,
-    paddingHorizontal: 6,
-    borderRadius: 8,
+  hit: {
+    width: 36,
+    height: 36,
     alignItems: "center",
     justifyContent: "center",
   },
-  pinText: { fontSize: 15, fontWeight: "700", color: colors.black, fontVariant: ["tabular-nums"] },
-  onBlack: { color: colors.white },
-  faded: { color: colors.text3 },
-  tail: { width: 2, height: 8, backgroundColor: colors.black },
-  tailFaded: { backgroundColor: "rgba(0,0,0,0.28)" },
-  cluster: {
-    backgroundColor: colors.black,
-    borderWidth: 3,
-    borderColor: colors.white,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  clusterText: { color: colors.white, fontSize: 15, fontWeight: "700", fontVariant: ["tabular-nums"] },
+  hitFar: { width: 22, height: 22 },
   userHalo: {
     width: 30,
     height: 30,

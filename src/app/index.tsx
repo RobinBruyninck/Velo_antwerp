@@ -17,7 +17,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Button } from "@/components/button";
 import { IconButton } from "@/components/icon-button";
 import { ListSkeleton } from "@/components/list-skeleton";
-import { ModeToggle } from "@/components/mode-toggle";
+import { MapLegend } from "@/components/map-legend";
 import {
   ActiveNavPanel,
   ArrivedPanel,
@@ -33,20 +33,12 @@ import { colors, floating, radius, space, TOUCH, type } from "@/constants/theme"
 import type { Station } from "@/lib/citybikes";
 import { formatTime } from "@/lib/geo";
 import { bump, tick } from "@/lib/haptics";
-import { countFor, matchesQuery, sortByDistance, type StationWithDistance } from "@/lib/stations";
+import { matchesQuery, sortByDistance, statusFor, type StationWithDistance } from "@/lib/stations";
 import { useUserLocation } from "@/providers/location-provider";
-import { useMode } from "@/providers/mode-provider";
 import { useNav } from "@/providers/navigation-provider";
 import { useSelection } from "@/providers/selection-provider";
 import { useStations } from "@/providers/stations-provider";
 import { useUserData } from "@/providers/user-data-provider";
-
-const MIN_FILTERS = [
-  { value: 0, label: "Alle" },
-  { value: 1, label: "1+" },
-  { value: 3, label: "3+" },
-  { value: 5, label: "5+" },
-];
 
 function SectionTitle({ children, right }: { children: string; right?: string }) {
   return (
@@ -64,7 +56,6 @@ export default function HomeScreen() {
   const { height } = useWindowDimensions();
   const { stations, loading, lastFetched, refresh } = useStations();
   const { coords, isReal, denied, request } = useUserLocation();
-  const { mode } = useMode();
   const { favourites } = useUserData();
   const { selectedId, select } = useSelection();
   const { nav } = useNav();
@@ -75,7 +66,6 @@ export default function HomeScreen() {
   const sheetPosition = useSharedValue(height);
 
   const [query, setQuery] = useState("");
-  const [minCount, setMinCount] = useState(0);
   const [sheetIndex, setSheetIndex] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
 
@@ -98,15 +88,10 @@ export default function HomeScreen() {
     () => (searching ? sorted.filter((s) => matchesQuery(s, query)) : []),
     [sorted, query, searching],
   );
-  const best = useMemo(
-    () => sorted.find((s) => s.isOpen && countFor(s, mode) >= Math.max(1, minCount)),
-    [sorted, mode, minCount],
-  );
+  // Nearest station that is neither empty nor full: good to take or return a bike.
+  const best = useMemo(() => sorted.find((s) => statusFor(s) === "ok"), [sorted]);
   const saved = useMemo(() => sorted.filter((s) => favourites.has(s.id)), [sorted, favourites]);
-  const nearby = useMemo(
-    () => sorted.filter((s) => s.id !== best?.id && countFor(s, mode) >= minCount),
-    [sorted, best, mode, minCount],
-  );
+  const nearby = useMemo(() => sorted.filter((s) => s.id !== best?.id), [sorted, best]);
 
   // Another screen (profile) can open a station: bring it into view.
   useEffect(() => {
@@ -182,14 +167,9 @@ export default function HomeScreen() {
       {best ? (
         <StationListItem
           station={best}
-          mode={mode}
           distance={best.distance}
           onPress={() => openStation(best)}
-          highlight={
-            mode === "bike"
-              ? `Dichtstbij met een fiets${isReal ? "" : ", vanaf Groenplaats"}`
-              : `Dichtstbij met een vrije plaats${isReal ? "" : ", vanaf Groenplaats"}`
-          }
+          highlight={isReal ? "Dichtstbij" : "Dichtstbij Groenplaats"}
         />
       ) : null}
 
@@ -200,7 +180,6 @@ export default function HomeScreen() {
             <StationListItem
               key={`fav-${s.id}`}
               station={s}
-              mode={mode}
               distance={isReal ? s.distance : undefined}
               onPress={() => openStation(s)}
             />
@@ -209,33 +188,8 @@ export default function HomeScreen() {
       ) : null}
 
       <SectionTitle right={lastFetched ? `Live · ${formatTime(lastFetched)}` : undefined}>
-        {mode === "bike" ? "Fietsen in de buurt" : "Vrije plaatsen in de buurt"}
+        In de buurt
       </SectionTitle>
-      <View style={styles.chips} accessibilityRole="radiogroup">
-        {MIN_FILTERS.map((f) => {
-          const active = f.value === minCount;
-          return (
-            <Pressable
-              key={f.value}
-              onPress={() => {
-                tick();
-                setMinCount(f.value);
-              }}
-              style={[styles.chip, active && styles.chipActive]}
-              hitSlop={4}
-              accessibilityRole="radio"
-              accessibilityState={{ selected: active }}
-              accessibilityLabel={
-                f.value === 0
-                  ? "Alle stations"
-                  : `Minstens ${f.value} ${mode === "bike" ? "fietsen" : "plaatsen"}`
-              }
-            >
-              <Text style={[styles.chipText, active && styles.chipTextActive]}>{f.label}</Text>
-            </Pressable>
-          );
-        })}
-      </View>
     </View>
   );
 
@@ -249,9 +203,8 @@ export default function HomeScreen() {
   ) : (
     <View style={styles.empty}>
       <Text style={styles.emptyText}>
-        Geen stations met minstens {minCount} {mode === "bike" ? "fietsen" : "plaatsen"}.
+        Geen stations geladen. Trek omlaag om opnieuw te proberen.
       </Text>
-      <Button label="Toon alle stations" variant="secondary" onPress={() => setMinCount(0)} />
     </View>
   );
 
@@ -281,7 +234,7 @@ export default function HomeScreen() {
     return (
       <>
         <View style={styles.sheetHeader}>
-          <ModeToggle />
+          <MapLegend />
         </View>
         <BottomSheetFlatList<StationWithDistance>
           data={searching ? results : loading ? [] : nearby}
@@ -291,7 +244,6 @@ export default function HomeScreen() {
           renderItem={({ item }: { item: StationWithDistance }) => (
             <StationListItem
               station={item}
-              mode={mode}
               distance={item.distance}
               onPress={() => openStation(item)}
             />
@@ -300,7 +252,11 @@ export default function HomeScreen() {
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
           refreshControl={
-            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.black} />
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={onRefresh}
+              tintColor={colors.black}
+            />
           }
           initialNumToRender={12}
         />
@@ -321,7 +277,6 @@ export default function HomeScreen() {
       <StationMap
         ref={mapRef}
         stations={stations}
-        mode={mode}
         selectedId={nav.phase === "idle" ? selectedId : nav.destination.id}
         onSelect={openStation}
         onPressMap={() => {
@@ -347,7 +302,12 @@ export default function HomeScreen() {
             onPress={() => router.push("/profile")}
           />
           <View style={[styles.search, floating]}>
-            <SymbolView name="magnifyingglass" tintColor={colors.text2} size={18} weight="semibold" />
+            <SymbolView
+              name="magnifyingglass"
+              tintColor={colors.text2}
+              size={18}
+              weight="semibold"
+            />
             <TextInput
               ref={searchRef}
               value={query}
@@ -405,7 +365,13 @@ export default function HomeScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.white },
-  top: { position: "absolute", left: space.m, right: space.m, flexDirection: "row", gap: space.s },
+  top: {
+    position: "absolute",
+    left: space.m,
+    right: space.m,
+    flexDirection: "row",
+    gap: space.s,
+  },
   search: {
     flex: 1,
     height: TOUCH + space.s,
@@ -419,7 +385,10 @@ const styles = StyleSheet.create({
   },
   searchInput: { ...type.body, flex: 1, color: colors.black, height: "100%" },
   accessory: { position: "absolute", top: 0, right: space.l },
-  sheetBackground: { backgroundColor: colors.white, borderRadius: radius.sheet },
+  sheetBackground: {
+    backgroundColor: colors.white,
+    borderRadius: radius.sheet,
+  },
   sheetShadow: {
     shadowColor: colors.black,
     shadowOpacity: 0.12,
@@ -441,7 +410,11 @@ const styles = StyleSheet.create({
     backgroundColor: colors.fill,
   },
   noticeText: { ...type.callout, flex: 1, color: colors.black },
-  noticeAction: { ...type.headline, color: colors.black, textDecorationLine: "underline" },
+  noticeAction: {
+    ...type.headline,
+    color: colors.black,
+    textDecorationLine: "underline",
+  },
   sectionTitle: {
     flexDirection: "row",
     justifyContent: "space-between",
@@ -452,19 +425,6 @@ const styles = StyleSheet.create({
   },
   sectionText: { ...type.title3, color: colors.black },
   sectionRight: { ...type.footnote, color: colors.text2 },
-  chips: { flexDirection: "row", gap: space.s, paddingHorizontal: space.l, paddingBottom: space.xs },
-  chip: {
-    minHeight: 36,
-    minWidth: 52,
-    paddingHorizontal: 14,
-    borderRadius: 18,
-    backgroundColor: colors.fill,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  chipActive: { backgroundColor: colors.black },
-  chipText: { ...type.subheadline, fontWeight: "600", color: colors.black },
-  chipTextActive: { color: colors.white },
   empty: { padding: space.l, gap: space.m },
   emptyText: { ...type.callout, color: colors.text2 },
 });

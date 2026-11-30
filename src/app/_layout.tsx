@@ -7,7 +7,6 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { colors } from "@/constants/theme";
 import { AuthProvider, useAuth } from "@/providers/auth-provider";
 import { LocationProvider } from "@/providers/location-provider";
-import { ModeProvider } from "@/providers/mode-provider";
 import { NavigationProvider } from "@/providers/navigation-provider";
 import { SelectionProvider } from "@/providers/selection-provider";
 import { StationsProvider } from "@/providers/stations-provider";
@@ -29,7 +28,10 @@ function RootStack() {
 
   return (
     <Stack
-      screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.white } }}
+      screenOptions={{
+        headerShown: false,
+        contentStyle: { backgroundColor: colors.white },
+      }}
     >
       <Stack.Protected guard={signedIn}>
         <Stack.Screen name="index" />
@@ -49,16 +51,14 @@ export default function RootLayout() {
       <AuthProvider>
         <StationsProvider>
           <LocationProvider>
-            <ModeProvider>
-              <UserDataProvider>
-                <SelectionProvider>
-                  <NavigationProvider>
-                    <StatusBar style="dark" />
-                    <RootStack />
-                  </NavigationProvider>
-                </SelectionProvider>
-              </UserDataProvider>
-            </ModeProvider>
+            <UserDataProvider>
+              <SelectionProvider>
+                <NavigationProvider>
+                  <StatusBar style="dark" />
+                  <RootStack />
+                </NavigationProvider>
+              </SelectionProvider>
+            </UserDataProvider>
           </LocationProvider>
         </StationsProvider>
       </AuthProvider>

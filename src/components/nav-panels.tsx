@@ -14,11 +14,9 @@ import {
   formatNavDistance,
   maneuverSymbol,
 } from "@/lib/route-progress";
-import { countFor } from "@/lib/stations";
-import { useMode } from "@/providers/mode-provider";
 import { useNav, type NavErrorKind, type NavState } from "@/providers/navigation-provider";
 import { useStations } from "@/providers/stations-provider";
-import { useUserData } from "@/providers/user-data-provider";
+import { useUserData, type CheckinKind } from "@/providers/user-data-provider";
 
 const PROFILES: { value: Profile; label: string }[] = [
   { value: "walking", label: "Te voet" },
@@ -33,19 +31,35 @@ const ERROR_TEXT: Record<NavErrorKind, string> = {
   server: "De route is even niet beschikbaar.",
 };
 
-/** Live count at the destination, from the shared station cache. */
-function useDestinationCount(id: string) {
+/** Live numbers at the destination, from the shared station cache. */
+function useDestination(id: string) {
   const { getStation } = useStations();
-  const { mode } = useMode();
-  const station = getStation(id);
-  return { station, count: station ? countFor(station, mode) : null, mode };
+  return getStation(id);
+}
+
+/** Bikes and free places at the destination, right now. */
+function DestinationCounts({ bikes, slots }: { bikes: number; slots: number }) {
+  return (
+    <View style={styles.dest} accessibilityLabel={`Nu ${bikes} fietsen en ${slots} vrije plaatsen`}>
+      <Text style={styles.destLine}>
+        <Text style={styles.destNumber}>{bikes}</Text> {bikes === 1 ? "fiets" : "fietsen"}
+      </Text>
+      <Text style={styles.destLine}>
+        <Text style={styles.destNumber}>{slots}</Text> {slots === 1 ? "plaats" : "plaatsen"}
+      </Text>
+    </View>
+  );
 }
 
 /** Draggable header of the sheet while a route is shown. */
 export function NavHeader({ nav }: { nav: Exclude<NavState, { phase: "idle" }> }) {
   const { stop, done } = useNav();
   const title =
-    nav.phase === "arrived" ? "Je bent er" : nav.phase === "active" ? nav.destination.name : "Route";
+    nav.phase === "arrived"
+      ? "Je bent er"
+      : nav.phase === "active"
+        ? nav.destination.name
+        : "Route";
   const sub =
     nav.phase === "preview"
       ? `Naar ${nav.destination.name}`
@@ -76,7 +90,7 @@ export function NavHeader({ nav }: { nav: Exclude<NavState, { phase: "idle" }> }
 
 export function RoutePreviewPanel({ nav }: { nav: Extract<NavState, { phase: "preview" }> }) {
   const { setProfile, start, retry } = useNav();
-  const { count, mode } = useDestinationCount(nav.destination.id);
+  const station = useDestination(nav.destination.id);
   return (
     <View style={styles.panel}>
       <SegmentedControl
@@ -115,11 +129,8 @@ export function RoutePreviewPanel({ nav }: { nav: Extract<NavState, { phase: "pr
                 {formatNavDistance(nav.route.distance)} · aankomst {arrivalTime(nav.route.duration)}
               </Text>
             </View>
-            {count !== null ? (
-              <View style={styles.dest}>
-                <Text style={styles.destCount}>{count}</Text>
-                <Text style={styles.destLabel}>{mode === "bike" ? "fietsen nu" : "plaatsen nu"}</Text>
-              </View>
+            {station ? (
+              <DestinationCounts bikes={station.freeBikes} slots={station.emptySlots} />
             ) : null}
           </View>
           <Button
@@ -134,7 +145,13 @@ export function RoutePreviewPanel({ nav }: { nav: Extract<NavState, { phase: "pr
 }
 
 /** Top banner during navigation: next maneuver, big and glanceable. */
-export function NavBanner({ nav, top }: { nav: Extract<NavState, { phase: "active" }>; top: number }) {
+export function NavBanner({
+  nav,
+  top,
+}: {
+  nav: Extract<NavState, { phase: "active" }>;
+  top: number;
+}) {
   const step = nav.route.steps[nav.progress.stepIndex];
   if (!step) return null;
   return (
@@ -161,7 +178,15 @@ export function NavBanner({ nav, top }: { nav: Extract<NavState, { phase: "activ
 
 export function ActiveNavPanel({ nav }: { nav: Extract<NavState, { phase: "active" }> }) {
   const { stop } = useNav();
-  const { count, mode } = useDestinationCount(nav.destination.id);
+  const station = useDestination(nav.destination.id);
+  // Walking there means taking a bike; cycling there means returning one.
+  const problem = !station
+    ? null
+    : nav.profile === "walking" && station.freeBikes === 0
+      ? "Dit station is nu leeg."
+      : nav.profile === "cycling" && station.emptySlots === 0
+        ? "Dit station is nu vol."
+        : null;
   return (
     <View style={styles.panel}>
       <View style={styles.summary}>
@@ -171,16 +196,13 @@ export function ActiveNavPanel({ nav }: { nav: Extract<NavState, { phase: "activ
             {formatNavDistance(nav.progress.remaining)} · aankomst {arrivalTime(nav.progress.eta)}
           </Text>
         </View>
-        {count !== null ? (
-          <View style={[styles.dest, count === 0 && styles.destEmpty]}>
-            <Text style={styles.destCount}>{count}</Text>
-            <Text style={styles.destLabel}>{mode === "bike" ? "fietsen nu" : "plaatsen nu"}</Text>
-          </View>
+        {station ? (
+          <DestinationCounts bikes={station.freeBikes} slots={station.emptySlots} />
         ) : null}
       </View>
-      {count === 0 ? (
+      {problem ? (
         <Text style={styles.warning} accessibilityRole="alert">
-          {mode === "bike" ? "Dit station is nu leeg." : "Dit station is nu vol."} Stop en kies een ander station.
+          {problem} Stop en kies een ander station.
         </Text>
       ) : null}
       <Button label="Stop navigatie" variant="secondary" onPress={stop} />
@@ -191,15 +213,18 @@ export function ActiveNavPanel({ nav }: { nav: Extract<NavState, { phase: "activ
 export function ArrivedPanel({ nav }: { nav: Extract<NavState, { phase: "arrived" }> }) {
   const { done } = useNav();
   const { addCheckin, canSave } = useUserData();
-  const { station, count, mode } = useDestinationCount(nav.destination.id);
-  const [busy, setBusy] = useState(false);
+  const station = useDestination(nav.destination.id);
+  const [busy, setBusy] = useState<CheckinKind | null>(null);
   const [message, setMessage] = useState<string | null>(null);
-  const kind = mode === "bike" ? "pickup" : "dropoff";
+  // Walked there: you probably take a bike. Cycled there: you probably return one.
+  const likely: CheckinKind = nav.profile === "walking" ? "pickup" : "dropoff";
+  const other: CheckinKind = likely === "pickup" ? "dropoff" : "pickup";
+  const labelFor = (k: CheckinKind) => (k === "pickup" ? "Fiets genomen" : "Fiets gezet");
 
-  async function checkin() {
-    setBusy(true);
+  async function checkin(kind: CheckinKind) {
+    setBusy(kind);
     const error = await addCheckin(nav.destination.id, kind);
-    setBusy(false);
+    setBusy(null);
     if (error) {
       warning();
       setMessage(error);
@@ -213,22 +238,32 @@ export function ArrivedPanel({ nav }: { nav: Extract<NavState, { phase: "arrived
     <View style={styles.panel}>
       {station ? (
         <View style={styles.arrivedStats}>
-          <View style={[styles.stat, mode === "bike" ? styles.statActive : styles.statIdle]}>
+          <View style={styles.stat}>
             <Text style={styles.figure}>{station.freeBikes}</Text>
             <Text style={styles.statLabel}>{station.freeBikes === 1 ? "fiets" : "fietsen"}</Text>
           </View>
-          <View style={[styles.stat, mode === "slot" ? styles.statActive : styles.statIdle]}>
+          <View style={styles.stat}>
             <Text style={styles.figure}>{station.emptySlots}</Text>
             <Text style={styles.statLabel}>{station.emptySlots === 1 ? "plaats" : "plaatsen"}</Text>
           </View>
         </View>
       ) : null}
-      {canSave && count !== 0 ? (
-        <Button
-          label={kind === "pickup" ? "Fiets genomen" : "Fiets gezet"}
-          onPress={checkin}
-          loading={busy}
-        />
+      {canSave ? (
+        <>
+          <Button
+            label={labelFor(likely)}
+            onPress={() => checkin(likely)}
+            loading={busy === likely}
+            disabled={busy !== null}
+          />
+          <Button
+            label={labelFor(other)}
+            variant="secondary"
+            onPress={() => checkin(other)}
+            loading={busy === other}
+            disabled={busy !== null}
+          />
+        </>
       ) : null}
       <Button label="Klaar" variant="secondary" onPress={done} />
       {message ? <Text style={styles.muted}>{message}</Text> : null}
@@ -237,30 +272,46 @@ export function ArrivedPanel({ nav }: { nav: Extract<NavState, { phase: "arrived
 }
 
 const styles = StyleSheet.create({
-  header: { flexDirection: "row", alignItems: "center", gap: space.s, paddingTop: space.xs },
+  header: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space.s,
+    paddingTop: space.xs,
+  },
   headerText: { flex: 1 },
   headerSub: { ...type.footnote, color: colors.text2 },
   headerTitle: { ...type.title2, color: colors.black },
 
   panel: { paddingHorizontal: space.l, gap: space.l },
   segmented: { height: 44 },
-  loading: { flexDirection: "row", alignItems: "center", gap: space.m, minHeight: 72 },
+  loading: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space.m,
+    minHeight: 72,
+  },
   muted: { ...type.callout, color: colors.text2 },
-  errorBox: { gap: space.m, padding: space.l, borderRadius: radius.m, backgroundColor: colors.fill },
+  errorBox: {
+    gap: space.m,
+    padding: space.l,
+    borderRadius: radius.m,
+    backgroundColor: colors.fill,
+  },
   errorText: { ...type.callout, color: colors.black },
 
-  summary: { flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between" },
-  figure: { ...type.figure, color: colors.black },
-  dest: {
-    alignItems: "center",
-    paddingHorizontal: space.m,
-    paddingVertical: space.s,
-    borderRadius: radius.m,
-    backgroundColor: colors.neon,
+  summary: {
+    flexDirection: "row",
+    alignItems: "flex-end",
+    justifyContent: "space-between",
   },
-  destEmpty: { backgroundColor: colors.fill },
-  destCount: { ...type.figureSmall, color: colors.black },
-  destLabel: { ...type.caption, color: colors.black },
+  figure: { ...type.figure, color: colors.black },
+  dest: { alignItems: "flex-end" },
+  destLine: { ...type.callout, color: colors.text2 },
+  destNumber: {
+    fontWeight: "700",
+    color: colors.black,
+    fontVariant: ["tabular-nums"],
+  },
   warning: { ...type.callout, color: colors.black, fontWeight: "600" },
 
   banner: {
@@ -275,12 +326,19 @@ const styles = StyleSheet.create({
     backgroundColor: colors.black,
   },
   bannerText: { flex: 1 },
-  bannerDistance: { ...type.title1, color: colors.white, fontVariant: ["tabular-nums"] },
+  bannerDistance: {
+    ...type.title1,
+    color: colors.white,
+    fontVariant: ["tabular-nums"],
+  },
   bannerInstruction: { ...type.headline, color: colors.white },
 
   arrivedStats: { flexDirection: "row", gap: space.s },
-  stat: { flex: 1, borderRadius: radius.m, padding: space.m + 2 },
-  statActive: { backgroundColor: colors.neon },
-  statIdle: { backgroundColor: colors.fill },
+  stat: {
+    flex: 1,
+    borderRadius: radius.m,
+    padding: space.m + 2,
+    backgroundColor: colors.fill,
+  },
   statLabel: { ...type.headline, color: colors.black },
 });

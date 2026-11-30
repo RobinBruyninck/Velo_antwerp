@@ -10,7 +10,6 @@ import {
 
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/providers/auth-provider";
-import { useMode, type Mode } from "@/providers/mode-provider";
 
 export type CheckinKind = "pickup" | "dropoff";
 
@@ -23,7 +22,6 @@ export type Checkin = {
 
 export type Profile = {
   display_name: string | null;
-  default_mode: Mode;
 };
 
 type UserDataState = {
@@ -44,7 +42,6 @@ const SAVE_ERROR = "Niet opgeslagen. Check je verbinding en probeer opnieuw.";
 
 export function UserDataProvider({ children }: { children: ReactNode }) {
   const { session } = useAuth();
-  const { setMode } = useMode();
   const userId = session?.user.id ?? null;
 
   const [favourites, setFavourites] = useState<Set<string>>(new Set());
@@ -70,20 +67,19 @@ export function UserDataProvider({ children }: { children: ReactNode }) {
         .from("checkins")
         .select("id, station_id, kind, created_at")
         .order("created_at", { ascending: false }),
-      db.from("profiles").select("display_name, default_mode").eq("id", userId).maybeSingle(),
+      db.from("profiles").select("display_name").eq("id", userId).maybeSingle(),
     ]).then(([fav, chk, prof]) => {
       if (cancelled) return;
       setFavourites(new Set((fav.data ?? []).map((r) => r.station_id as string)));
       setCheckins((chk.data ?? []) as Checkin[]);
       const p = (prof.data as Profile | null) ?? null;
       setProfile(p);
-      if (p?.default_mode) setMode(p.default_mode);
     });
 
     return () => {
       cancelled = true;
     };
-  }, [userId, setMode]);
+  }, [userId]);
 
   const isFavourite = useCallback((id: string) => favourites.has(id), [favourites]);
 
@@ -132,7 +128,7 @@ export function UserDataProvider({ children }: { children: ReactNode }) {
       if (!supabase || !userId) return "Log in om je instellingen te bewaren.";
       const { error } = await supabase.from("profiles").update(patch).eq("id", userId);
       if (error) return SAVE_ERROR;
-      setProfile((prev) => ({ display_name: null, default_mode: "bike", ...prev, ...patch }));
+      setProfile((prev) => ({ display_name: null, ...prev, ...patch }));
       return null;
     },
     [userId],
@@ -149,7 +145,16 @@ export function UserDataProvider({ children }: { children: ReactNode }) {
       profile,
       updateProfile,
     }),
-    [userId, favourites, isFavourite, toggleFavourite, checkins, addCheckin, profile, updateProfile],
+    [
+      userId,
+      favourites,
+      isFavourite,
+      toggleFavourite,
+      checkins,
+      addCheckin,
+      profile,
+      updateProfile,
+    ],
   );
 
   return <UserDataContext.Provider value={value}>{children}</UserDataContext.Provider>;

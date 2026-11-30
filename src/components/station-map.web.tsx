@@ -4,7 +4,6 @@ import { StyleSheet, Text, View } from "react-native";
 import { colors, type } from "@/constants/theme";
 import type { Station } from "@/lib/citybikes";
 import type { Coords } from "@/lib/geo";
-import type { Mode } from "@/providers/mode-provider";
 
 export type StationMapHandle = {
   focus: (target: Coords, zoomedIn?: boolean) => void;
@@ -14,7 +13,6 @@ export type StationMapHandle = {
 type Props = {
   ref?: Ref<StationMapHandle>;
   stations: Station[];
-  mode: Mode;
   selectedId: string | null;
   onSelect: (station: Station) => void;
   onPressMap: () => void;
@@ -36,6 +34,10 @@ export function StationMap({ ref, topInset }: Props) {
 }
 
 const styles = StyleSheet.create({
-  wrap: { ...StyleSheet.absoluteFill, backgroundColor: colors.fill, alignItems: "center" },
+  wrap: {
+    ...StyleSheet.absoluteFill,
+    backgroundColor: colors.fill,
+    alignItems: "center",
+  },
   text: { ...type.body, color: colors.text2 },
 });

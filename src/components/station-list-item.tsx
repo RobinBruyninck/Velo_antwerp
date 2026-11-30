@@ -1,64 +1,61 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
-import { AvailabilityBadge } from "@/components/availability-badge";
-import { colors, type } from "@/constants/theme";
+import { StatusDot } from "@/components/status-dot";
+import { colors, radius, space, type } from "@/constants/theme";
 import type { Station } from "@/lib/citybikes";
 import { formatDistance, walkMinutes } from "@/lib/geo";
-import { countFor, levelFor, unitFor } from "@/lib/stations";
-import type { Mode } from "@/providers/mode-provider";
+import { bikesLabel, slotsLabel, STATUS_LABEL, statusFor } from "@/lib/stations";
 
 type Props = {
   station: Station;
-  mode: Mode;
   distance?: number;
   onPress: () => void;
-  /** Highlight as the best pick: neon badge. */
+  /** Highlight as the best pick: neon label above the name. */
   highlight?: string;
 };
 
-/** One decision per row: how many, how far. */
-export function StationListItem({ station, mode, distance, onPress, highlight }: Props) {
-  const count = countFor(station, mode);
-  // The number that counts, always with its unit: "7 fietsen" or "3 vrije plaatsen".
-  const what = station.isOpen
-    ? `${count} ${mode === "bike" ? unitFor(count, mode) : count === 1 ? "vrije plaats" : "vrije plaatsen"}`
-    : "Gesloten";
-  // Walking time only when you walk there (to take a bike). Returning one, you cycle.
-  const away =
-    distance === undefined
-      ? null
-      : mode === "bike"
-        ? `${walkMinutes(distance)} min · ${formatDistance(distance)}`
-        : formatDistance(distance);
+/** One station per row: the same dot as on the map, both numbers, how far. */
+export function StationListItem({ station, distance, onPress, highlight }: Props) {
+  const status = statusFor(station);
+  const counts =
+    status === "closed"
+      ? "Gesloten"
+      : `${bikesLabel(station.freeBikes)} · ${slotsLabel(station.emptySlots)}`;
 
   return (
     <Pressable
       onPress={onPress}
       style={({ pressed }) => [styles.row, pressed && styles.pressed]}
       accessibilityRole="button"
-      accessibilityLabel={`${station.name}, ${what}${away ? `, ${away}` : ""}`}
+      accessibilityLabel={`${station.name}, ${STATUS_LABEL[status]}, ${counts}${
+        distance !== undefined ? `, ${formatDistance(distance)}` : ""
+      }`}
     >
-      {highlight ? (
-        <View style={styles.neon}>
-          <Text style={styles.neonCount}>{count}</Text>
-        </View>
-      ) : (
-        <AvailabilityBadge
-          count={count}
-          level={levelFor(station, mode)}
-          closed={!station.isOpen}
-        />
-      )}
+      <View style={styles.dot}>
+        <StatusDot status={status} size={22} />
+      </View>
       <View style={styles.text}>
-        {highlight ? <Text style={styles.kicker}>{highlight}</Text> : null}
+        {highlight ? (
+          <View style={styles.kicker}>
+            <Text style={styles.kickerText}>{highlight}</Text>
+          </View>
+        ) : null}
         <Text style={styles.name} numberOfLines={1}>
           {station.name}
         </Text>
-        <Text style={styles.meta} numberOfLines={1}>
-          <Text style={[styles.what, count === 0 && styles.whatEmpty]}>{what}</Text>
-          {away ? ` · ${away}` : ""}
+        <Text style={styles.counts} numberOfLines={1}>
+          {status === "empty" || status === "full" ? (
+            <Text style={styles.flag}>{STATUS_LABEL[status]} · </Text>
+          ) : null}
+          {counts}
         </Text>
       </View>
+      {distance !== undefined ? (
+        <View style={styles.right}>
+          <Text style={styles.minutes}>{walkMinutes(distance)} min</Text>
+          <Text style={styles.meters}>{formatDistance(distance)}</Text>
+        </View>
+      ) : null}
     </Pressable>
   );
 }
@@ -67,25 +64,27 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 14,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
+    gap: space.m,
+    paddingHorizontal: space.l,
+    paddingVertical: space.m,
     minHeight: 72,
   },
   pressed: { backgroundColor: colors.fill },
-  neon: {
-    width: 48,
-    height: 48,
-    borderRadius: 6,
-    backgroundColor: colors.neon,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  neonCount: { ...type.title1, fontSize: 20, color: colors.black },
+  dot: { width: 28, alignItems: "center" },
   text: { flex: 1, gap: 2 },
-  kicker: { ...type.label, color: colors.black },
+  kicker: {
+    alignSelf: "flex-start",
+    paddingHorizontal: space.s,
+    paddingVertical: 2,
+    marginBottom: 2,
+    borderRadius: radius.s,
+    backgroundColor: colors.neon,
+  },
+  kickerText: { ...type.label, color: colors.black },
   name: { ...type.headline, color: colors.black },
-  meta: { ...type.callout, color: colors.text2 },
-  what: { fontWeight: "600", color: colors.black },
-  whatEmpty: { color: colors.text2 },
+  counts: { ...type.callout, color: colors.text2 },
+  flag: { fontWeight: "600", color: colors.black },
+  right: { alignItems: "flex-end" },
+  minutes: { ...type.headline, color: colors.black },
+  meters: { ...type.footnote, color: colors.text2 },
 });

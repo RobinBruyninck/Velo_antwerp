@@ -11,7 +11,7 @@ Een Velo-app voor Antwerpen die in één oogopslag toont waar een fiets klaarsta
 
 De twist ten opzichte van de officiële app:
 - **Pixelstation:** elk station wordt getoond als een raster van blokjes. Een gevuld blokje is een fiets, een leeg blokje een vrije plaats. Hoe vol een station is, zie je zonder cijfers te lezen.
-- **Eén schakelaar "Fiets / Plaats"** bepaalt wat de hele app toont: sortering, kleuren en markers op de kaart.
+- **Geen schakelaar:** elk station is een bolletje dat toont hoe vol het is (leeg, fietsen en plaatsen, vol). Lijst en detail tonen altijd beide cijfers.
 - **Bij een leeg of vol station** stelt de app meteen het dichtstbijzijnde alternatief voor.
 
 Eerst bouwen we een **sterke, volwaardige basis**. De extra, leuke functies staan onder [Later](#10-later-extras-na-de-basis).
@@ -85,15 +85,15 @@ Capaciteit per station = `free_bikes + empty_slots`, tussen 11 en 36 plaatsen. D
 
 | # | Scherm | Route | Inhoud | API / Supabase |
 |---|---|---|---|---|
-| 0 | **Onboarding** (first open, volgt) | `/onboarding` | 3 schermen: wat de app doet, de schakelaar, toestemming voor je locatie | — |
+| 0 | **Onboarding** (first open, volgt) | `/onboarding` | 3 schermen: wat de app doet, wat de bolletjes betekenen, toestemming voor je locatie | — |
 | 1 | **Login** | `/login` | zwart-witfoto van de kathedraal met pixelrand, e-mail + wachtwoord, Log in / Account maken, Doorgaan met Google | Supabase Auth |
 | 2 | **Kaart** (start) | `/` | lichte, ontkleurde kaart met alle stations; zwevende zoekbalk + profielknop bovenaan; knop Mijn locatie; **bottom sheet** (zie hieronder) | API (stations), locatie, Supabase favourites |
-| 2a | ↳ Sheet: overzicht | (in `/`) | schakelaar **Fiets nemen / Fiets terugzetten**, beste keuze dichtbij (neon), opgeslagen stations, lijst "In de buurt" met filter Alle / 1+ / 3+ / 5+, pull-to-refresh | API + favourites |
-| 2b | ↳ Sheet: station | (in `/`) | naam en nummer, grote cijfers (actieve modus in neon), capaciteitsbalk, alternatief als het leeg of vol is, **Loop erheen / Fiets erheen**, Fiets genomen / Fiets gezet, bewaren | API (cache), favourites + checkins |
+| 2a | ↳ Sheet: overzicht | (in `/`) | legende van de bolletjes, beste keuze dichtbij (neon label), opgeslagen stations, lijst "In de buurt" met fietsen en vrije plaatsen per station, pull-to-refresh | API + favourites |
+| 2b | ↳ Sheet: station | (in `/`) | naam, nummer en status, grote cijfers voor fietsen en vrije plaatsen, capaciteitsbalk, alternatief als het leeg of vol is, **Route** (te voet of met de fiets), Fiets genomen / Fiets gezet, bewaren | API (cache), favourites + checkins |
 | 2c | ↳ Sheet: routevoorbeeld | (in `/`) | echte route op de kaart, Te voet / Met de fiets, minuten, afstand, aankomstuur, live aantal op het station, **Start** | Mapbox Directions |
 | 2d | ↳ Navigatie | (in `/`) | instructiebalk bovenaan (pijl, afstand tot de afslag, instructie), kaart volgt je, sheet met resterende tijd en afstand, live aantal op het station, waarschuwing als het intussen leeg of vol is, Stop | Mapbox + gps |
 | 2e | ↳ Aangekomen | (in `/`) | "Je bent er", live aantallen, check-in met één tik | API + checkins |
-| 3 | **Profiel** | `/profile` | ritten, X/323 stations met blokjesbalk, meest gebruikt station, opgeslagen stations, standaardmodus, naam, credits, uitloggen | profiles + checkins + favourites |
+| 3 | **Profiel** | `/profile` | ritten, X/323 stations met blokjesbalk, meest gebruikt station, opgeslagen stations, naam, credits, uitloggen | profiles + checkins + favourites |
 | 4 | **Credits** | `/credits` | bron van de data, fotografen en licenties, letter | — |
 
 **Sheet:** `@gorhom/bottom-sheet` met drie standen (klein, half, groot). Slepen en scrollen lopen in elkaar over. Zoeken opent de sheet groot, een route halfhoog, navigeren klein.
@@ -109,13 +109,13 @@ App openen
 Ingelogd? ──nee──▶ Login (e-mail of Google) ──▶ sessie bewaard
   ▼
 Kaart (sheet klein): beste keuze dichtbij staat meteen in beeld
-  ├─ schakelaar Fiets nemen / Fiets terugzetten → markers en lijst wisselen
+  ├─ legende: half gevuld = fietsen en plaatsen, open = leeg, zwart = vol
   ├─ sheet omhoog → opgeslagen + in de buurt, filter minstens X
   ├─ zoekbalk → sheet groot, resultaten terwijl je typt
   └─ tik op marker of station
         ▼
      Sheet: station
-        ├─ Loop / Fiets erheen → routevoorbeeld → Start → navigatie → Je bent er → check-in
+        ├─ Route → te voet of met de fiets → Start → navigatie → Je bent er → check-in
         ├─ Bewaren → opgeslagen (Supabase)
         ├─ Fiets genomen / gezet → check-in (voortgang)
         └─ leeg/vol → tik op het alternatief
@@ -147,14 +147,14 @@ Profielknop → voortgang, opgeslagen, instellingen, uitloggen
 
   | Rol | Kleur |
   |---|---|
-  | Zwart (tekst, primaire knop, markers met 3+) | `#000000` |
+  | Zwart (tekst, primaire knop, bolletjes) | `#000000` |
   | Wit (achtergrond, sheet, zwevende elementen) | `#FFFFFF` |
   | Neon (enige accent: geselecteerd station, beste keuze, het cijfer dat telt) | `#D4FF1E` |
 
   Grijs = zwart met transparantie. Geen andere kleuren.
 
   **Contrastregel:** neon enkel als gevuld vlak met **zwarte** inhoud. Nooit neon tekst, iconen of dunne lijnen op wit (te weinig contrast).
-- **Markers en lijst gebruiken dezelfde code:** zwart = 3 of meer, wit met zwarte rand = 1–2, vaag = 0 of gesloten, neon = geselecteerd. Ver uitgezoomd zijn het kleine pixels, ingezoomd blokjes met het aantal.
+- **Kaart, lijst en legende gebruiken hetzelfde bolletje (`StatusDot`):** het bolletje vult zich met fietsen. Open ring = leeg (geen fietsen), half zwart = fietsen en plaatsen, volledig zwart = vol (geen plaatsen), vaag = gesloten, neon = geselecteerd. Geen cijfers op de kaart; ver uitgezoomd zijn de bolletjes kleiner.
 - **Typeface:** de systeemletter van iOS (SF Pro) met de tekststijlen uit de Apple HIG (Large Title 34, Title 28/22/20, Headline 17, Body 17, Callout 16, Footnote 13). Cijfers met tabulaire cijfers. Iconen: SF Symbols.
 - **Toon van de teksten: niet "AI-achtig"**
   - Kort, direct en concreet, zoals een Antwerpenaar het zou zeggen: "7 fietsen", "Leeg. Probeer Meir, 200 m."
@@ -163,7 +163,7 @@ Profielknop → voortgang, opgeslagen, instellingen, uitloggen
 - **Vormtaal:** strakke hoeken (6–10 pt, de sheet 18 pt), één schaduw voor alles wat boven de kaart zweeft, geen verlopen of decoratieve kaarten. Ritme op een raster van 4 pt.
 - **Kaart (iPhone):** `react-native-maps` met Apple Maps in **lichte, ontkleurde stijl** (`mapType="mutedStandard"`), zonder POI's en gebouwen, zodat de zwarte markers het beeld dragen. Eigen positie: zwarte stip met witte rand.
 - **Beweging en haptics:** veeranimatie voor de sheet, korte tik bij selecteren, zachte bump bij het vastklikken van de sheet, succes-trilling bij opslaan. Respecteert "Beperk beweging".
-- **Mobiel:** knoppen minstens 44pt, de schakelaar en de belangrijkste knoppen onderaan binnen duimbereik, sterk contrast voor buiten, en het antwoord (dichtstbijzijnde station) meteen op het eerste scherm.
+- **Mobiel:** knoppen minstens 44pt, de belangrijkste knoppen onderaan binnen duimbereik, sterk contrast voor buiten, en het antwoord (dichtstbijzijnde station) meteen op het eerste scherm.
 - **Foto's van Antwerpen:** echte foto's van hoge kwaliteit van Wikimedia Commons (CC BY / CC BY-SA), met fotograaf en licentie in de README en een creditsscherm in de app. Ze zijn bewerkt naar zwart-wit met een hoog contrast, zodat neon het enige kleuraccent blijft.
 - **Testtoestel:** iPhone met Expo Go.
 
@@ -173,7 +173,7 @@ Profielknop → voortgang, opgeslagen, instellingen, uitloggen
 - `@supabase/supabase-js` + AsyncStorage voor de sessie; `expo-web-browser` + `expo-auth-session` (`makeRedirectUri`) voor Google.
 - `expo-location` (afstand met de haversineformule), `react-native-maps`, `expo-image`, `@expo-google-fonts/inter-tight`.
 - Eén `StationsProvider` (Context): fetch, cache, verversen (max. 1×/min), offline-fallback.
-- Design system in `src/constants/theme.ts` (kleuren, typeschaal, radius, elevation) en herbruikbare componenten: `BottomSheet`, `StationMap` (+ webversie), `StationListItem`, `StationDetail`, `AvailabilityBadge`, `CapacityBar`, `ModeToggle`, `Button`, `IconButton`, `StatusBanner`, `ListSkeleton`.
+- Design system in `src/constants/theme.ts` (kleuren, typeschaal, radius, elevation) en herbruikbare componenten: `BottomSheet`, `StationMap` (+ webversie), `StatusDot`, `MapLegend`, `StationListItem`, `StationDetail`, `CapacityBar`, `Button`, `IconButton`, `StatusBanner`, `ListSkeleton`.
 - `@gorhom/bottom-sheet` (op gesture-handler + reanimated) voor de sheet, `@expo/ui` voor de native segmentcontrol, `expo-haptics` voor trillingen, `react-native-maps` Polyline voor de route (allemaal in Expo Go).
 - Mapbox Directions API voor routes (`src/lib/directions.ts`), routevoortgang en afwijking in `src/lib/route-progress.ts`, toestandsmachine in `NavigationProvider` (idle → preview → active → arrived).
 - Niet gebruikt: `@rnmapbox/maps` (vraagt een development build, werkt niet in Expo Go).
@@ -192,11 +192,11 @@ Profielknop → voortgang, opgeslagen, instellingen, uitloggen
 
 *(wordt ingevuld na de design review: must / should / could)*
 
-- **Must:** duidelijker maken of je een fiets zoekt (nemen) of een plaats zoekt (terugzetten).
-  - Lijst: het cijfer dat telt staat er altijd met eenheid ("7 fietsen", "3 vrije plaatsen"); het andere cijfer is weg uit de rij.
-  - Onder de schakelaar een korte uitleg met icoon: wat de cijfers op de kaart betekenen.
-  - Titels volgen de modus: "Dichtstbij met een fiets", "Vrije plaatsen in de buurt".
-  - Bij terugzetten geen wandeltijd meer (je fietst), enkel de afstand.
+- **Must:** duidelijk maken of een station fietsen heeft, leeg is of vol zit.
+  - Eerste poging (schakelaar Fiets nemen / Fiets terugzetten met uitleg) was te ingewikkeld; cijfers op de kaart waren verwarrend, zeker uitgezoomd.
+  - Nu: geen schakelaar meer. Elk station is een bolletje (open = leeg, half = fietsen en plaatsen, zwart = vol), met een legende bovenaan het paneel.
+  - Lijst en detail tonen altijd beide cijfers: "7 fietsen · 5 vrije plaatsen".
+  - Bij aankomst: "Fiets genomen" eerst als je te voet ging, "Fiets gezet" eerst als je fietste.
 - **Should:**
 - **Could:**
 
