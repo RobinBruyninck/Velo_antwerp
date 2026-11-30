@@ -15,7 +15,14 @@ const OPTIONS: { value: Mode; label: string }[] = [
  * The one switch that drives the whole app: find a bike, or return one.
  * Native UISegmentedControl on iOS.
  */
-export function ModeToggle({ onChange }: { onChange?: (m: Mode) => void }) {
+export function ModeToggle({
+  onChange,
+  hint = true,
+}: {
+  onChange?: (m: Mode) => void;
+  /** Explain what the numbers on the map mean. Off where no numbers are shown. */
+  hint?: boolean;
+}) {
   const { mode, setMode } = useMode();
   return (
     <View style={styles.wrap}>
@@ -33,19 +40,21 @@ export function ModeToggle({ onChange }: { onChange?: (m: Mode) => void }) {
         style={styles.control}
         accessibilityLabel="Wat zoek je"
       />
-      <View style={styles.hint}>
-        <SymbolView
-          name={mode === "bike" ? "bicycle" : "parkingsign"}
-          tintColor={colors.black}
-          size={18}
-          weight="semibold"
-        />
-        <Text style={styles.hintText}>
-          {mode === "bike"
-            ? "De cijfers tonen hoeveel fietsen er staan."
-            : "De cijfers tonen hoeveel plaatsen vrij zijn."}
-        </Text>
-      </View>
+      {hint ? (
+        <View style={styles.hint}>
+          <SymbolView
+            name={mode === "bike" ? "bicycle" : "parkingsign"}
+            tintColor={colors.black}
+            size={18}
+            weight="semibold"
+          />
+          <Text style={styles.hintText}>
+            {mode === "bike"
+              ? "De cijfers tonen hoeveel fietsen er staan."
+              : "De cijfers tonen hoeveel plaatsen vrij zijn."}
+          </Text>
+        </View>
+      ) : null}
     </View>
   );
 }
