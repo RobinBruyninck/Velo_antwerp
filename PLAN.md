@@ -101,7 +101,7 @@ Capaciteit per station = `free_bikes + empty_slots`, tussen 11 en 36 plaatsen. D
 | 3b | **Rit** (tab) | `/ride` | lopende rit met timer en Fiets zetten, of Fiets nemen; stations dichtbij (tik = toon op kaart); samenvatting na de rit | checkins + API (cache) |
 | 3c | **Help** (tab) | `/help` | zes tegels met een groot icoon (defecte fiets, station kapot, nemen en terugzetten, kaart verloren, de app, abonnement); tik er een aan voor korte tips: één icoon, één zin. Bellen alleen waar het nodig is (zwarte icoonrij), abonnement opent Pas kopen. Onderaan compact: bellen, mailen, website | — |
 | 3d | **Meer** (tab) | `/more` | account, credits en bronnen, Velo Antwerpen, over de app, uitloggen | — |
-| 4b | **Pas kopen** (vanuit Rit en Meer) | `/passes` | Dagpas € 5 (24 uur), Weekpas € 12 (7 dagen), Jaarkaart € 58 (1 jaar), prijs per dag, betalen (fictief, niets wordt betaald), geldige pas in neon met einddatum. Bewaard op de telefoon (AsyncStorage) | — |
+| 4b | **Pas kopen** (vanuit Rit en Meer) | `/passes` | Dagpas € 5 (24 uur), Weekpas € 12 (7 dagen), Jaarkaart € 58 (1 jaar), prijs per dag, betalen (fictief, niets wordt betaald), geldige pas in neon met einddatum. Met een geldige pas zijn kortere of even lange passen uitgegrijsd ("Gedekt door je jaarkaart"), je huidige pas staat in neon met een vinkje, en langere passen zijn een upgrade. Met een jaarkaart is er niets te kopen. Bewaard op de telefoon (AsyncStorage) | — |
 | 4 | **Credits** (vanuit Meer) | `/credits` | bron van de data, fotografen en licenties, letter | — |
 
 **Kaartjes:** `FloatingCard` (wit, 20 pt hoeken, één schaduw, komt van onder in beeld) en `StationCarousel` (horizontaal swipen, één station per kaartje).

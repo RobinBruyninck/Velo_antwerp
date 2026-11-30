@@ -24,14 +24,18 @@ const DATE = {
  */
 export default function PassesScreen() {
   const { pass, buy } = usePass();
-  const [choice, setChoice] = useState<PassType>("day");
+  const [choice, setChoice] = useState<PassType | null>(null);
   const [busy, setBusy] = useState(false);
-  const chosen = passOption(choice);
   const current = pass ? passOption(pass.type) : null;
+  // With a valid pass, only longer passes make sense (an upgrade). A year card covers everything.
+  const canBuy = (type: PassType) => !current || passOption(type).days > current.days;
+  const selectable = PASSES.filter((p) => canBuy(p.type));
+  const chosen = choice && canBuy(choice) ? passOption(choice) : (selectable[0] ?? null);
 
   async function pay() {
+    if (!chosen) return;
     setBusy(true);
-    await buy(choice);
+    await buy(chosen.type);
     setBusy(false);
     success();
   }
@@ -60,10 +64,13 @@ export default function PassesScreen() {
 
         <View style={[styles.options, styles.margin]} accessibilityRole="radiogroup">
           {PASSES.map((p) => {
-            const selected = p.type === choice;
+            const allowed = canBuy(p.type);
+            const owned = current?.type === p.type;
+            const selected = allowed && p.type === chosen?.type;
             return (
               <Pressable
                 key={p.type}
+                disabled={!allowed}
                 onPress={() => {
                   tick();
                   setChoice(p.type);
@@ -71,16 +78,24 @@ export default function PassesScreen() {
                 style={({ pressed }) => [
                   styles.option,
                   selected && styles.optionOn,
+                  owned && styles.optionOwned,
+                  !allowed && !owned && styles.optionOff,
                   pressed && styles.pressed,
                 ]}
                 accessibilityRole="radio"
-                accessibilityState={{ selected }}
-                accessibilityLabel={`${p.name}, ${euro(p.price)}, ${p.duration}`}
+                accessibilityState={{ selected, disabled: !allowed }}
+                accessibilityLabel={`${p.name}, ${euro(p.price)}, ${p.duration}${
+                  owned
+                    ? ", je huidige pas"
+                    : !allowed
+                      ? `, gedekt door je ${current?.name.toLowerCase()}`
+                      : ""
+                }`}
               >
-                <View style={[styles.optionIcon, selected && styles.optionIconOn]}>
+                <View style={[styles.optionIcon, (selected || owned) && styles.optionIconOn]}>
                   <SymbolView
                     name={p.icon}
-                    tintColor={selected ? colors.neon : colors.black}
+                    tintColor={selected || owned ? colors.neon : colors.black}
                     size={20}
                     weight="semibold"
                   />
@@ -88,13 +103,22 @@ export default function PassesScreen() {
                 <View style={styles.flex}>
                   <Text style={styles.optionName}>{p.name}</Text>
                   <Text style={styles.optionSub}>
-                    {p.duration}
-                    {p.days > 1
-                      ? ` · ${euro(Math.round((p.price / p.days) * 100) / 100)} per dag`
-                      : ""}
+                    {owned
+                      ? "Je huidige pas"
+                      : !allowed && current
+                        ? `Gedekt door je ${current.name.toLowerCase()}`
+                        : `${p.duration}${
+                            p.days > 1
+                              ? ` · ${euro(Math.round((p.price / p.days) * 100) / 100)} per dag`
+                              : ""
+                          }`}
                   </Text>
                 </View>
-                <Text style={styles.price}>{euro(p.price)}</Text>
+                {owned ? (
+                  <SymbolView name="checkmark.circle.fill" tintColor={colors.black} size={26} />
+                ) : (
+                  <Text style={[styles.price, !allowed && styles.priceOff]}>{euro(p.price)}</Text>
+                )}
               </Pressable>
             );
           })}
@@ -119,13 +143,26 @@ export default function PassesScreen() {
         </View>
 
         <View style={[styles.margin, styles.payBox]}>
-          <Button
-            label={`Betaal ${euro(chosen.price)} voor ${chosen.name.toLowerCase()}`}
-            icon="creditcard.fill"
-            onPress={pay}
-            loading={busy}
-            disabled={busy}
-          />
+          {chosen ? (
+            <Button
+              label={
+                current
+                  ? `Upgrade naar ${chosen.name.toLowerCase()} · ${euro(chosen.price)}`
+                  : `Betaal ${euro(chosen.price)} voor ${chosen.name.toLowerCase()}`
+              }
+              icon="creditcard.fill"
+              onPress={pay}
+              loading={busy}
+              disabled={busy}
+            />
+          ) : (
+            <View style={styles.covered}>
+              <SymbolView name="checkmark.seal.fill" tintColor={colors.black} size={20} />
+              <Text style={styles.coveredText}>
+                Je {current?.name.toLowerCase()} dekt alles. Je hoeft niets te kopen.
+              </Text>
+            </View>
+          )}
           <Text style={styles.note}>
             Fictief: dit is een schoolproject. Er wordt niets betaald, de pas staat alleen op deze
             telefoon.
@@ -162,6 +199,10 @@ const styles = StyleSheet.create({
     backgroundColor: colors.white,
   },
   optionOn: { borderColor: colors.black },
+  // Your current pass: neon, with a check.
+  optionOwned: { borderColor: colors.neon, backgroundColor: colors.neon },
+  // Covered by your pass: greyed out, not selectable.
+  optionOff: { opacity: 0.4 },
   optionIcon: {
     width: 40,
     height: 40,
@@ -174,6 +215,16 @@ const styles = StyleSheet.create({
   optionName: { ...type.headline, color: colors.black },
   optionSub: { ...type.callout, color: colors.text2 },
   price: { ...type.title2, color: colors.black, fontVariant: ["tabular-nums"] },
+  priceOff: { textDecorationLine: "line-through" },
+  covered: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space.s,
+    padding: space.l,
+    borderRadius: radius.m,
+    backgroundColor: colors.fill,
+  },
+  coveredText: { ...type.body, color: colors.black, flex: 1 },
 
   facts: { gap: space.m },
   fact: { flexDirection: "row", alignItems: "center", gap: space.m },
